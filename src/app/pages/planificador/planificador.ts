@@ -2,14 +2,16 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef, DestroyRef, inject } f
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ApiService } from '../../services/api.service';
+import { ApiService, Temporada } from '../../services/api.service';
 import { SidebarComponent } from '../../components/sidebar/sidebar';
+import { TemporadaComponent } from '../../components/temporada/temporada';
 import { ESPECIES } from '../../constants/app.constants';
+import { indiceRecomendada, textoCaptura } from '../../utils/rutas';
 
 @Component({
   selector: 'app-planificador',
   standalone: true,
-  imports: [CommonModule, SidebarComponent, FormsModule],
+  imports: [CommonModule, SidebarComponent, FormsModule, TemporadaComponent],
   templateUrl: './planificador.html',
 })
 export class PlanificadorComponent implements OnInit, OnDestroy {
@@ -39,25 +41,23 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
     notas:           '',
   };
 
+  readonly hoy = this.fechaLocal();
+
   condicionesFecha: any = null;
   cargandoCondiciones   = false;
   readonly especies     = ESPECIES;
 
   // --- Mareas y vedas ---
   mareas: any = null;
-  veda:   any = null;
+  temporada: Temporada | null = null;
+  readonly textoCaptura = textoCaptura;
 
   private readonly destroyRef = inject(DestroyRef);
 
   constructor(private api: ApiService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit() {
-    const manana = new Date();
-    manana.setDate(manana.getDate() + 1);
-    this.form.fecha_salida = manana.toISOString().split('T')[0];
-    // Verificar veda para la fecha inicial
-    setTimeout(() => this.cargarVeda(), 500);
-
+    this.form.fecha_salida = this.fechaLocal(1);
     this.api.getPuertos().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (d) => {
         this.puertos = d.puertos;
@@ -70,6 +70,7 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
       next: (d) => {
         this.embarcaciones = d;
         if (d.length > 0) this.form.id_embarcacion = d[0].id_embarcacion;
+        this.cargarTemporada();
         this.cdr.detectChanges();
       }
     });
@@ -78,6 +79,13 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {}
+
+  /** Fecha local en formato YYYY-MM-DD (toISOString la adelantaría un día por la tarde). */
+  private fechaLocal(diasDesdeHoy = 0): string {
+    const f = new Date();
+    f.setDate(f.getDate() + diasDesdeHoy);
+    return f.toLocaleDateString('en-CA');
+  }
 
   cargarPlanes() {
     this.cargando = true;
@@ -118,14 +126,20 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (d: any) => { this.mareas = d; this.cdr.detectChanges(); }, error: () => {} });
 
-    // Verificar veda para la especie y fecha seleccionadas
-    this.cargarVeda();
+    this.cargarTemporada();
   }
 
-  cargarVeda() {
-    this.api.getVedas(this.form.especie, this.form.fecha_salida)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (d: any) => { this.veda = d?.verificacion ?? null; this.cdr.detectChanges(); }, error: () => {} });
+  cargarTemporada() {
+    const barco = this.embarcaciones.find((e: any) => e.id_embarcacion === this.form.id_embarcacion);
+    this.api.getTemporadas({
+      especie: this.form.especie,
+      fecha:   this.form.fecha_salida,
+      lat:     this.puertos.find((p: any) => p.id === this.form.puerto_id)?.lat,
+      bodega:  barco?.capacidad_bodega,
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (d) => { this.temporada = d.temporadas[0]; this.cdr.detectChanges(); },
+      error: () => {},
+    });
   }
 
   // ---- Comparador de rutas ----
@@ -148,6 +162,7 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
       anio_fabricacion: emb?.anio_fabricacion    ?? null,
       top_zonas:        5,
       id_embarcacion:   this.form.id_embarcacion || null,
+      fecha:            this.form.fecha_salida || undefined,
     };
 
     this.api.calcularRutasComparadas(payload)
@@ -157,6 +172,8 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
           this.comparando = false;
           if (data.status === 'BLOQUEADO') {
             this.errorComparador = `No se puede navegar — ${data.alerta?.mensaje ?? 'Condiciones peligrosas'}`;
+          } else if (data.status !== 'OK') {
+            this.errorComparador = data.mensaje;
           } else {
             this.rutasComparadas = data.rutas ?? [];
           }
@@ -180,7 +197,7 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
   }
 
   getModoLabel(modo: string): string {
-    if (modo === 'max_captura')     return 'Máxima Captura';
+    if (modo === 'max_captura')     return 'Mejores zonas';
     if (modo === 'min_combustible') return 'Mínimo Combustible';
     return 'Equilibrada';
   }
@@ -188,14 +205,18 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
 
   getMejorRuta(): any {
     if (!this.rutasComparadas?.length) return null;
-    return this.rutasComparadas.reduce((a, b) =>
-      (a.fish_score_promedio ?? 0) >= (b.fish_score_promedio ?? 0) ? a : b
-    );
+    return this.rutasComparadas[indiceRecomendada(this.rutasComparadas)];
   }
 
   guardarPlan() {
     if (!this.form.nombre_viaje || !this.form.fecha_salida) {
       this.errorMsg = 'Completa nombre y fecha del viaje';
+      setTimeout(() => { this.errorMsg = ''; this.cdr.detectChanges(); }, 3000);
+      this.cdr.detectChanges();
+      return;
+    }
+    if (this.form.fecha_salida < this.hoy) {
+      this.errorMsg = 'La fecha de salida ya pasó';
       setTimeout(() => { this.errorMsg = ''; this.cdr.detectChanges(); }, 3000);
       this.cdr.detectChanges();
       return;

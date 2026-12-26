@@ -1,265 +1,139 @@
-<div class="h-screen flex overflow-hidden font-sans page-layout" style="background:var(--bg-base);">
+<div class="h-screen flex overflow-hidden page-layout">
   <app-sidebar></app-sidebar>
 
-  <main class="flex-1 p-6 overflow-y-auto">
-
-    <!-- Cabecera para pantalla -->
-    <div class="flex items-center justify-between mb-6 no-print">
-      <div>
-        <h1 class="text-xl font-black tracking-tight flex items-center gap-2" style="color:var(--text-primary);">
-          <span class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:var(--accent-blue);">
-            <i class="fas fa-chart-bar text-white text-xs"></i>
-          </span>
-          Estadísticas y Capturas
-        </h1>
-        <p class="text-sm mt-0.5" style="color:var(--text-secondary);">Historial completo de rutas y rendimiento</p>
+  <main class="flex-1 min-w-0 flex flex-col">
+    <header class="cabecera no-print">
+      <h1>Bitácora</h1>
+      <nav class="pestanas" aria-label="Bitácora">
+        <a routerLink="/bitacora">Capturas</a>
+        <a routerLink="/reportes" class="activa" aria-current="page">Rutas y reportes</a>
+      </nav>
+      <div class="cabecera-acciones">
+        <button type="button" class="btn no-movil" (click)="cargarDatos()">Actualizar</button>
+        <button type="button" class="btn" (click)="exportarCSV()">Excel/CSV</button>
+        <button type="button" class="btn" (click)="exportarPDF()">PDF</button>
       </div>
-      <div class="flex gap-2">
-        <button (click)="cargarDatos()"
-                class="px-4 py-2 rounded-xl text-sm font-bold transition-all"
-                style="background:var(--bg-elevated);color:var(--text-secondary);">
-          <i class="fas fa-rotate-right mr-1.5 text-xs"></i>Actualizar
-        </button>
-        <button (click)="exportarCSV()"
-                class="text-white px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2"
-                style="background:var(--accent-green);">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-            <polyline points="14 2 14 8 20 8"/>
-            <line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/>
-          </svg>
-          Excel/CSV
-        </button>
-        <button (click)="exportarPDF()"
-                class="text-white px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2"
-                style="background:var(--accent-blue);">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-            <polyline points="14 2 14 8 20 8"/>
-            <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
-          </svg>
-          PDF
-        </button>
-      </div>
-    </div>
+    </header>
 
-    <!-- Cabecera solo para impresión -->
-    <div class="print-only mb-6">
-      <h1 class="text-2xl font-bold" style="color:var(--text-primary);">FishRoute Pro — Reporte de Estadísticas y Capturas</h1>
-      <p class="text-sm" style="color:var(--text-secondary);">Generado el {{ hoy | date:'dd/MM/yyyy HH:mm' }}</p>
-    </div>
-
-    <div *ngIf="cargando" class="flex items-center justify-center h-64">
-      <div class="text-center">
-        <i class="fas fa-circle-notch fa-spin text-4xl mb-3" style="color:var(--accent-blue);"></i>
-        <p style="color:var(--text-secondary);">Cargando estadísticas...</p>
-      </div>
-    </div>
-
-    <div *ngIf="!cargando && estadisticas">
-
-      <!-- KPIs -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div class="rounded-2xl p-4" style="background:var(--bg-surface);border:1px solid var(--border-subtle);">
-          <p class="text-xs uppercase font-bold mb-2" style="color:var(--text-secondary);">
-            <i class="fas fa-map-marked-alt mr-1"></i> Total rutas
-          </p>
-          <p class="text-3xl font-black" style="color:var(--accent-blue);">{{ estadisticas.total }}</p>
-        </div>
-        <div class="rounded-2xl p-4" style="background:var(--bg-surface);border:1px solid var(--border-subtle);">
-          <p class="text-xs uppercase font-bold mb-2" style="color:var(--text-secondary);">
-            <i class="fas fa-location-dot mr-1"></i> Km totales
-          </p>
-          <p class="text-3xl font-black" style="color:var(--text-primary);">{{ estadisticas.km_total }}</p>
-        </div>
-        <div class="rounded-2xl p-4" style="background:var(--bg-surface);border:1px solid var(--border-subtle);">
-          <p class="text-xs uppercase font-bold mb-2" style="color:var(--text-secondary);">
-            <i class="fas fa-fish mr-1"></i> Carga estimada
-          </p>
-          <p class="text-3xl font-black" style="color:var(--accent-green);">{{ estadisticas.carga_total_tm }} TM</p>
-        </div>
-        <div class="rounded-2xl p-4" style="background:var(--bg-surface);border:1px solid var(--border-subtle);">
-          <p class="text-xs uppercase font-bold mb-2" style="color:var(--text-secondary);">
-            <i class="fas fa-check-circle mr-1"></i> Capturas reportadas
-          </p>
-          <p class="text-3xl font-black" style="color:var(--accent-green);">{{ estadisticas.capturas_reales }}</p>
-        </div>
+    <div class="pagina">
+      <div class="print-only mb-6">
+        <h1 class="titulo-pagina">FishRoute Pro: reporte de rutas y capturas</h1>
+        <p class="text-sm">Generado el {{ hoy | date: 'dd/MM/yyyy HH:mm' }}</p>
       </div>
 
-      <!-- Gráficos -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        <div class="rounded-2xl p-5" style="background:var(--bg-surface);border:1px solid var(--border-subtle);">
-          <p class="text-sm font-bold mb-3" style="color:var(--text-primary);">
-            <i class="fas fa-fish mr-1.5 text-xs" style="color:var(--accent-blue);"></i>Rutas por especie
-          </p>
-          <canvas #chartEspecies style="max-height:200px"></canvas>
-        </div>
-        <div class="rounded-2xl p-5" style="background:var(--bg-surface);border:1px solid var(--border-subtle);">
-          <p class="text-sm font-bold mb-3" style="color:var(--text-primary);">
-            <i class="fas fa-chart-line mr-1.5 text-xs" style="color:var(--accent-blue);"></i>Últimas 10 rutas
-          </p>
-          <canvas #chartDistancias style="max-height:200px"></canvas>
-        </div>
-      </div>
+      @if (errorExport) { <p role="alert" class="nota-mal mb-3">{{ errorExport }}</p> }
 
-      <!-- Por especie -->
-      <div class="rounded-2xl p-5 mb-6" style="background:var(--bg-surface);border:1px solid var(--border-subtle);">
-        <p class="text-sm font-bold mb-3" style="color:var(--text-primary);">
-          <i class="fas fa-trophy mr-1.5 text-xs" style="color:var(--accent-amber);"></i>Resumen por especie
-        </p>
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-          <div *ngFor="let esp of estadisticas.por_especie"
-               class="rounded-xl p-3" style="background:var(--bg-elevated);border:1px solid var(--border-subtle);">
-            <p class="font-bold text-sm mb-2" style="color:var(--text-primary);">🐠 {{ esp.especie }}</p>
-            <div class="space-y-1 text-xs" style="color:var(--text-secondary);">
-              <div class="flex justify-between">
-                <span>Rutas</span>
-                <span class="font-bold" style="color:var(--text-primary);">{{ esp.rutas }}</span>
-              </div>
-              <div class="flex justify-between">
-                <span>Km total</span>
-                <span class="font-bold" style="color:var(--text-primary);">{{ esp.km_total | number:'1.0-0' }}</span>
-              </div>
-              <div class="flex justify-between">
-                <span>Carga est.</span>
-                <span class="font-bold" style="color:var(--accent-green);">{{ esp.carga_total | number:'1.1-1' }} TM</span>
+      @if (cargando) {
+        <p style="color:var(--text-secondary);">Cargando tus rutas...</p>
+      } @else if (estadisticas) {
+        <div class="con-lateral">
+          <section>
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <h2 class="subtitulo mr-2" style="margin-top:0;margin-bottom:0">
+                {{ historialFiltrado.length }}@if (filtrosActivos) { de {{ historial.length }} } rutas
+              </h2>
+              <div class="flex flex-wrap items-center gap-2 no-print">
+                <select class="control" style="width:auto" aria-label="Especie" [(ngModel)]="filtroEspecie">
+                  <option value="">Todas las especies</option>
+                  @for (e of especies; track e) { <option [value]="e">{{ e }}</option> }
+                </select>
+                <input type="date" class="control" style="width:auto" aria-label="Desde" [(ngModel)]="filtroFechaDesde"/>
+                <input type="date" class="control" style="width:auto" aria-label="Hasta" [(ngModel)]="filtroFechaHasta"/>
+                @if (filtrosActivos) { <button type="button" class="enlace" (click)="limpiarFiltros()">Limpiar</button> }
               </div>
             </div>
-          </div>
-        </div>
-      </div>
 
-      <!-- Historial con filtros -->
-      <div class="rounded-2xl overflow-hidden" style="background:var(--bg-surface);border:1px solid var(--border-subtle);">
+            @if (historialFiltrado.length) {
+              <div class="tabla-ancha">
+                <table class="tabla fichas">
+                  <thead>
+                    <tr>
+                      <th>Fecha</th><th>Especie</th><th class="num">Distancia</th><th class="num">Carga est.</th>
+                      <th class="num">Captura real</th><th class="num">Olas</th><th class="num">Agua</th>
+                      <th class="no-print"><span class="sr-only">Acción</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of historialFiltrado; track r.id) {
+                      <tr>
+                        <td class="data-value whitespace-nowrap">{{ r.fecha | date: 'dd/MM HH:mm' }}</td>
+                        <td data-t="Especie" class="font-bold">{{ r.especie }}</td>
+                        <td data-t="Distancia" class="num">{{ r.distancia }} km</td>
+                        <td data-t="Carga est." class="num">{{ r.carga != null ? r.carga + ' TM' : '—' }}</td>
+                        <td data-t="Captura real" class="num font-bold">{{ r.captura_real != null ? r.captura_real + ' TM' : '—' }}</td>
+                        <td data-t="Olas" class="num">{{ r.olas ?? '—' }} m</td>
+                        <td data-t="Agua" class="num">{{ r.temp_mar ?? '—' }} °C</td>
+                        <td class="num no-print">
+                          <a class="enlace" routerLink="/bitacora"
+                             [queryParams]="{ ruta: r.id, especie: r.especie, kilos: (r.captura_real ?? 0) * 1000 }">
+                            {{ r.captura_real != null ? 'Corregir' : 'Registrar' }}
+                          </a>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else if (filtrosActivos) {
+              <div class="vacio"><p><b>Ninguna ruta con esos filtros</b>Prueba con otras fechas u otra especie.</p></div>
+            } @else {
+              <div class="vacio">
+                <p><b>Sin rutas calculadas aún</b>Cada ruta que calcules en la carta queda guardada aquí.</p>
+                <a class="btn principal" routerLink="/mapa">Ir a la carta</a>
+              </div>
+            }
 
-        <!-- Cabecera + filtros -->
-        <div class="p-4" style="border-bottom:1px solid var(--border-subtle);">
-          <div class="flex items-center justify-between mb-3">
-            <p class="font-bold" style="color:var(--text-primary);">Historial de rutas</p>
-            <span class="text-xs" style="color:var(--text-secondary);">
-              {{ historialFiltrado.length }}
-              <span *ngIf="filtrosActivos"> de {{ historial.length }}</span>
-              rutas
-            </span>
-          </div>
+            @if (historial.length) {
+              <h2 class="subtitulo">Distancia de las últimas 10 rutas</h2>
+              <div style="position:relative;height:220px;"><canvas #chartDistancias></canvas></div>
+            }
+          </section>
 
-          <!-- Controles de filtro -->
-          <div class="flex flex-wrap gap-2 no-print">
-            <select [(ngModel)]="filtroEspecie"
-                    class="rounded-lg px-3 py-1.5 text-xs outline-none"
-                    style="background:var(--bg-elevated);border:1px solid var(--border-subtle);color:var(--text-primary);">
-              <option value="">Todas las especies</option>
-              <option *ngFor="let e of especies" [value]="e">{{ e }}</option>
-            </select>
+          <aside>
+            <h2 class="subtitulo">Acumulado</h2>
+            <dl class="cifras">
+              <div><dt>Rutas</dt><dd>{{ estadisticas.total }}</dd></div>
+              <div><dt>Navegado</dt><dd>{{ estadisticas.km_total }} km</dd></div>
+              <div><dt>Captura registrada</dt><dd>{{ estadisticas.captura_total_tm ?? 0 }} TM</dd></div>
+              <div><dt>Regresos anotados</dt><dd>{{ estadisticas.capturas_reales }}</dd></div>
+            </dl>
 
-            <input type="date" [(ngModel)]="filtroFechaDesde"
-                   class="rounded-lg px-3 py-1.5 text-xs outline-none"
-                   style="background:var(--bg-elevated);border:1px solid var(--border-subtle);color:var(--text-primary);"
-                   placeholder="Desde"/>
+            @if (estadisticas.por_especie?.length) {
+              <h2 class="subtitulo">Rutas por especie</h2>
+              <div style="position:relative;height:150px;"><canvas #chartEspecies></canvas></div>
+              <dl class="cifras mt-2">
+                @for (esp of estadisticas.por_especie; track esp.especie) {
+                  <div><dt>{{ esp.especie }}</dt><dd>{{ esp.km_total | number: '1.0-0' }} km, {{ esp.captura_total | number: '1.1-1' }} TM</dd></div>
+                }
+              </dl>
+            }
 
-            <input type="date" [(ngModel)]="filtroFechaHasta"
-                   class="rounded-lg px-3 py-1.5 text-xs outline-none"
-                   style="background:var(--bg-elevated);border:1px solid var(--border-subtle);color:var(--text-primary);"
-                   placeholder="Hasta"/>
-
-            <button *ngIf="filtrosActivos" (click)="limpiarFiltros()"
-                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1"
-                    style="background:var(--bg-elevated);color:var(--text-secondary);">
-              <i class="fas fa-times"></i> Limpiar
-            </button>
-          </div>
-        </div>
-
-        <!-- Estado vacío -->
-        <div *ngIf="historialFiltrado.length === 0" class="p-10 text-center" style="color:var(--text-secondary);">
-          <p class="text-4xl mb-3">🗺️</p>
-          <p class="font-bold" *ngIf="!filtrosActivos">Sin rutas calculadas aún</p>
-          <p class="font-bold" *ngIf="filtrosActivos">Sin resultados para los filtros aplicados</p>
-          <p class="text-sm mt-1" *ngIf="!filtrosActivos">Ve al Mapa de Rutas para calcular tu primera ruta</p>
-          <button *ngIf="filtrosActivos" (click)="limpiarFiltros()"
-                  class="mt-4 text-sm font-bold hover:underline"
-                  style="color:var(--accent-blue);">
-            Limpiar filtros
-          </button>
-        </div>
-
-        <!-- Tabla -->
-        <div class="overflow-x-auto" *ngIf="historialFiltrado.length > 0">
-          <table class="w-full text-sm" style="table-layout:fixed">
-            <thead style="background:var(--bg-elevated);border-bottom:1px solid var(--border-subtle);">
-              <tr>
-                <th class="p-3 text-left text-xs font-bold uppercase w-24" style="color:var(--text-secondary);">Fecha</th>
-                <th class="p-3 text-left text-xs font-bold uppercase w-24" style="color:var(--text-secondary);">Especie</th>
-                <th class="p-3 text-right text-xs font-bold uppercase w-20" style="color:var(--text-secondary);">Dist.</th>
-                <th class="p-3 text-right text-xs font-bold uppercase w-20" style="color:var(--text-secondary);">Carga est.</th>
-                <th class="p-3 text-right text-xs font-bold uppercase w-24" style="color:var(--text-secondary);">Captura real</th>
-                <th class="p-3 text-right text-xs font-bold uppercase w-20" style="color:var(--text-secondary);">Olas</th>
-                <th class="p-3 text-right text-xs font-bold uppercase w-20" style="color:var(--text-secondary);">Temp.</th>
-                <th class="p-3 text-center text-xs font-bold uppercase w-24 no-print" style="color:var(--text-secondary);">Acción</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let r of historialFiltrado"
-                  class="transition-colors"
-                  style="border-bottom:1px solid var(--border-subtle);">
-                <td class="p-3 text-xs" style="color:var(--text-secondary);">{{ r.fecha | date:'dd/MM HH:mm' }}</td>
-                <td class="p-3 font-bold" style="color:var(--text-primary);">{{ r.especie }}</td>
-                <td class="p-3 text-right" style="color:var(--text-secondary);">{{ r.distancia }} km</td>
-                <td class="p-3 text-right font-bold" style="color:var(--accent-blue);">{{ r.carga }} TM</td>
-                <td class="p-3 text-right font-bold"
-                    [ngClass]="r.captura_real ? '' : ''"
-                    [style]="r.captura_real ? 'color:var(--accent-green);' : 'color:var(--border-subtle);'">
-                  {{ r.captura_real ? (r.captura_real + ' TM') : '—' }}
-                </td>
-                <td class="p-3 text-right" style="color:var(--text-secondary);">{{ r.olas }}m</td>
-                <td class="p-3 text-right" style="color:var(--text-secondary);">{{ r.temp_mar }}°C</td>
-                <td class="p-3 text-center no-print">
-                  <button (click)="abrirModalCaptura(r)"
-                          class="px-2 py-1 rounded-lg text-xs font-bold transition-all"
-                          style="background:rgba(29,158,117,0.15);color:var(--accent-green);">
-                    {{ r.captura_real ? '✏️ Editar' : '+ Captura' }}
+            @if (estadoML; as m) {
+              <div class="no-print mt-7">
+                <h2 class="subtitulo">Modelo de captura</h2>
+                @if (m.activo) {
+                  <dl class="cifras">
+                    <div><dt>Viajes aprendidos</dt><dd>{{ m.samples }}</dd></div>
+                    <div><dt>Precisión R²</dt><dd>{{ m.r2_cv != null ? (m.r2_cv * 100 | number: '1.0-0') + '%' : 'N/D' }}</dd></div>
+                    <div><dt>Último entreno</dt><dd>{{ m.fecha_entrenamiento ? (m.fecha_entrenamiento | date: 'dd MMM') : '—' }}</dd></div>
+                  </dl>
+                  <p class="text-sm mt-2" style="color:var(--text-secondary);">Se usa cuando no tienes regresos propios de esa especie.</p>
+                } @else {
+                  <p class="text-sm" style="color:var(--text-secondary);">
+                    {{ m.mensaje }} Mientras tanto, la captura esperada sale de tus propios regresos (desde 3 por especie).
+                  </p>
+                  <button type="button" class="enlace mt-1" (click)="entrenarML()" [disabled]="mlEntrenando">
+                    {{ mlEntrenando ? 'Entrenando...' : 'Intentar entrenarlo' }}
                   </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                  @if (mlMensaje) { <p class="text-sm mt-1">{{ mlMensaje }}</p> }
+                }
+              </div>
+            }
+          </aside>
         </div>
-      </div>
+      } @else {
+        <p class="nota-mal">No se pudieron cargar tus rutas. Prueba con Actualizar.</p>
+      }
     </div>
-
-    <!-- Modal captura real -->
-    <div *ngIf="capturaModal"
-         class="no-print fixed inset-0 z-50 flex items-center justify-center"
-         style="background:rgba(0,0,0,0.6)">
-      <div class="rounded-2xl shadow-2xl p-6 w-80" style="background:var(--bg-surface);border:1px solid var(--border-subtle);">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="font-bold" style="color:var(--text-primary);">Reportar captura real</h3>
-          <button (click)="capturaModal = null" class="text-xl hover:opacity-70" style="color:var(--text-secondary);">✕</button>
-        </div>
-        <div class="rounded-xl p-3 mb-4 text-xs" style="background:rgba(55,138,221,0.12);color:var(--accent-blue);">
-          Ruta {{ capturaModal.especie }} · {{ capturaModal.distancia }} km · {{ capturaModal.fecha | date:'dd/MM/yyyy' }}
-        </div>
-        <div class="mb-4">
-          <label class="block text-xs font-bold uppercase mb-1" style="color:var(--text-secondary);">Toneladas capturadas realmente</label>
-          <input type="number" [(ngModel)]="capturaValor" step="0.1" min="0"
-                 class="w-full rounded-xl py-3 px-4 text-lg font-bold text-center outline-none"
-                 style="background:var(--bg-elevated);border:1px solid var(--border-subtle);color:var(--text-primary);"/>
-          <p class="text-[10px] mt-1 text-center" style="color:var(--text-secondary);">Carga estimada: {{ capturaModal.carga }} TM</p>
-        </div>
-        <div class="flex gap-3">
-          <button (click)="capturaModal = null"
-                  class="flex-1 py-2.5 rounded-xl text-sm font-bold"
-                  style="background:var(--bg-elevated);color:var(--text-secondary);border:1px solid var(--border-subtle);">
-            Cancelar
-          </button>
-          <button (click)="guardarCaptura()"
-                  class="flex-1 text-white py-2.5 rounded-xl text-sm font-bold transition-all"
-                  style="background:var(--accent-green);">
-            Guardar
-          </button>
-        </div>
-      </div>
-    </div>
-
   </main>
 </div>

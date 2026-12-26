@@ -3,7 +3,7 @@
  * Centraliza valores que antes estaban duplicados en cada página.
  */
 
-export const ESPECIES = ['ANCHOVETA', 'BONITO', 'CABALLA', 'JUREL'] as const;
+export const ESPECIES = ['ANCHOVETA', 'BONITO', 'CABALLA', 'JUREL', 'POTA', 'PERICO'] as const;
 export type Especie = typeof ESPECIES[number];
 
 export const PUERTOS_COORDS: Record<string, [number, number]> = {
@@ -26,29 +26,36 @@ export const PUERTOS_COORDS: Record<string, [number, number]> = {
   TAMBO_DE_MORA: [-13.47, -76.19],
   ATICO:         [-16.23, -73.65],
   QUILCA:        [-16.72, -72.42],
-  CAMANÃ:        [-16.62, -72.71],
+  CAMANA:        [-16.62, -72.71],
   MOLLENDO:      [-17.02, -72.01],
   MATARANI:      [-17.00, -72.10],
   ILO:           [-17.64, -71.34],
 };
 
+/** 'TAMBO_DE_MORA' → 'Tambo De Mora' */
+export const nombrePuerto = (id: string): string =>
+  id === 'CAMANA'
+    ? 'Camaná'
+    : id.toLowerCase().replace(/(^|_)(\p{L})/gu, (_, s, l) => (s ? ' ' : '') + l.toUpperCase());
+
 export const DEFAULT_PUERTO = 'CHIMBOTE';
 export const DEFAULT_ESPECIE: Especie = 'ANCHOVETA';
 
 /** Colores de gráficos Chart.js (por especie en el mismo orden que ESPECIES) */
-export const CHART_COLORS = ['#1D9E75', '#378ADD', '#F59E0B', '#E24B4A'] as const;
+export const CHART_COLORS = ['#1D7148', '#0B5A8A', '#8F5B00', '#B0186A', '#5B3F8C', '#2B6A70'] as const;
 
 /** Devuelve un color hex según el FishScore (0-100). */
 export function colorPorScore(score: number): string {
-  if (score >= 70) return '#1D9E75';
-  if (score >= 50) return '#F59E0B';
-  if (score >= 30) return '#E97316';
-  return '#E24B4A';
+  if (score >= 70) return '#1D7148';
+  if (score >= 50) return '#8F6500';
+  if (score >= 30) return '#B5520F';
+  return '#BE2A1C';
 }
 
 /** Devuelve clases Tailwind según el nivel de alerta. */
 export function claseNivelAlerta(nivel: string): string {
   if (nivel === 'ROJO')     return 'bg-red-50 border-red-200 text-red-700';
   if (nivel === 'AMARILLO') return 'bg-yellow-50 border-yellow-200 text-yellow-700';
-  return 'bg-green-50 border-green-200 text-green-700';
+  if (nivel === 'VERDE')    return 'bg-green-50 border-green-200 text-green-700';
+  return 'bg-gray-50 border-gray-200 text-gray-700';
 }

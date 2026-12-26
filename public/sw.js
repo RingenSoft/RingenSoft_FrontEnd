@@ -4,7 +4,7 @@
  * Permite uso offline con la última ruta y condiciones guardadas.
  */
 
-const CACHE_NAME     = 'fishroute-v1';
+const CACHE_NAME     = 'fishroute-v2';
 const API_CACHE_NAME = 'fishroute-api-v1';
 
 // Assets del app shell que siempre se cachean
@@ -47,20 +47,33 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
+  // Solo interceptar GET — POST/PATCH/DELETE nunca se cachean
+  if (event.request.method !== 'GET') return;
+
   // Tiles del mapa: cache-first con TTL implícito
-  if (url.hostname.includes('cartocdn.com') || url.hostname.includes('openseamap.org')) {
+  if (url.hostname.includes('arcgisonline.com') || url.hostname.includes('openseamap.org')) {
     event.respondWith(cacheFirst(event.request, CACHE_NAME));
     return;
   }
 
-  // Llamadas API: network-first con fallback a cache
+  // Llamadas API GET: network-first con fallback a cache
   if (url.pathname.startsWith('/api/v2/')) {
     event.respondWith(networkFirstWithCache(event.request));
     return;
   }
 
-  // App shell: cache-first
-  if (event.request.mode === 'navigate' || event.request.destination === 'script'
+  // Navegación: network-first — si no, tras un deploy se seguiría viendo la versión vieja
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).catch(async () =>
+        (await caches.match('/index.html')) ||
+        new Response('Offline — sin datos en caché', { status: 503 }))
+    );
+    return;
+  }
+
+  // Scripts y estilos (llevan hash en el nombre): cache-first
+  if (event.request.destination === 'script'
       || event.request.destination === 'style') {
     event.respondWith(cacheFirst(event.request, CACHE_NAME));
     return;

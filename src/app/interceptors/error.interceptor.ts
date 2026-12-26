@@ -2,10 +2,12 @@ import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { ErrorGlobalService } from '../services/error-global.service';
+import { textoError } from '../utils/texto-error';
 
 const MENSAJES: Record<number, string> = {
   0:   'Sin conexión con el servidor',
   400: 'Solicitud inválida',
+  422: 'Hay datos no válidos',
   403: 'No tienes permiso para esta acción',
   404: 'Recurso no encontrado',
   429: 'Demasiadas solicitudes, intenta en un momento',
@@ -21,9 +23,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       // No mostrar banner para auth (los componentes muestran su propio error)
       const esAuth = req.url.includes('/auth/login') || req.url.includes('/auth/registro');
       if (!esAuth) {
-        const detalle = err.error?.detail ?? err.error?.message ?? null;
         const base = MENSAJES[err.status] ?? `Error ${err.status}`;
-        const mensaje = detalle ? `${base}: ${detalle}` : base;
+        const mensaje = textoError(err, base);
         errorSvc.mostrar(mensaje, 'error');
       }
       return throwError(() => err);

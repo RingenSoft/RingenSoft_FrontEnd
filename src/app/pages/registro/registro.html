@@ -1,76 +1,13 @@
 <div class="min-h-screen flex flex-col lg:flex-row overflow-hidden" style="background:var(--bg-base);">
 
-  <!-- Panel izquierdo — branding (solo desktop) -->
-  <div class="hidden lg:flex lg:w-[42%] flex-col justify-between p-10 relative overflow-hidden"
-       style="background:linear-gradient(160deg,#0A1E10 0%,#0F2E18 50%,#081A0C 100%);">
-
-    <!-- Retícula carta náutica -->
-    <div class="absolute inset-0 pointer-events-none overflow-hidden opacity-8">
-      <svg class="absolute inset-0 w-full h-full" viewBox="0 0 400 600" preserveAspectRatio="none">
-        <line x1="0" y1="100" x2="400" y2="100" stroke="#C4B48C" stroke-width="0.5"/>
-        <line x1="0" y1="200" x2="400" y2="200" stroke="#C4B48C" stroke-width="0.5"/>
-        <line x1="0" y1="300" x2="400" y2="300" stroke="#C4B48C" stroke-width="0.5"/>
-        <line x1="0" y1="400" x2="400" y2="400" stroke="#C4B48C" stroke-width="0.5"/>
-        <line x1="100" y1="0" x2="100" y2="600" stroke="#C4B48C" stroke-width="0.5"/>
-        <line x1="200" y1="0" x2="200" y2="600" stroke="#C4B48C" stroke-width="0.5"/>
-        <line x1="300" y1="0" x2="300" y2="600" stroke="#C4B48C" stroke-width="0.5"/>
-      </svg>
-    </div>
-
-    <!-- Ondas oceánicas -->
-    <div class="absolute bottom-0 left-0 right-0 pointer-events-none">
-      <svg viewBox="0 0 800 250" preserveAspectRatio="none" class="w-full opacity-20" style="height:160px;">
-        <path d="M0,160 C100,100 200,180 300,140 C400,100 500,180 600,140 C700,100 750,160 800,140 L800,250 L0,250 Z"
-              fill="#3A7840"/>
-        <path d="M0,200 C120,150 240,210 360,180 C480,150 600,210 720,180 L800,190 L800,250 L0,250 Z"
-              fill="#2A5828" opacity="0.7"/>
-      </svg>
-    </div>
-
-    <!-- Logo -->
-    <div class="relative z-10 flex items-center gap-3">
-      <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="#3A7840" stroke-width="1.5" stroke-linecap="round">
-        <path d="M3 18 L12 4 L21 18"/>
-        <path d="M7 18 L12 10 L17 18"/>
-        <line x1="3" y1="18" x2="21" y2="18" stroke-opacity="0.35"/>
-      </svg>
-      <div>
-        <p class="font-black text-base tracking-tight" style="color:#F5EDD8;">Fish<span style="color:#3A7840;">Route</span> <span class="text-xs font-bold" style="color:#3A7840;">PRO</span></p>
-        <p class="text-[9px] uppercase tracking-[0.2em]" style="color:#7A9870;">Sistema de navegación pesquera</p>
-      </div>
-    </div>
-
-    <!-- Texto central -->
-    <div class="relative z-10">
-      <h1 class="text-4xl font-black leading-tight mb-4 tracking-tight" style="color:#F5EDD8;">
-        Únete a la<br>red de<br><span style="color:#3A7840;">pescadores</span>
-      </h1>
-      <p class="text-sm leading-relaxed max-w-xs" style="color:#9AB090;">
-        Más de 200 capitanes confían en FishRoute Pro para encontrar los mejores cardúmenes del Pacífico peruano.
-      </p>
-    </div>
-
-    <!-- Beneficios -->
-    <div class="relative z-10 space-y-3">
-      <div class="flex items-center gap-2.5">
-        <div class="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(58,120,64,0.35);">
-          <svg class="w-3 h-3" fill="none" stroke="#3A7840" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-        </div>
-        <p class="text-xs" style="color:#C0D8B0;">Ruta óptima calculada en segundos</p>
-      </div>
-      <div class="flex items-center gap-2.5">
-        <div class="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(58,120,64,0.35);">
-          <svg class="w-3 h-3" fill="none" stroke="#3A7840" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-        </div>
-        <p class="text-xs" style="color:#C0D8B0;">Alertas meteorológicas en tiempo real</p>
-      </div>
-      <div class="flex items-center gap-2.5">
-        <div class="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(58,120,64,0.35);">
-          <svg class="w-3 h-3" fill="none" stroke="#3A7840" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-        </div>
-        <p class="text-xs" style="color:#C0D8B0;">Comunidad pesquera activa · 16 puertos</p>
-      </div>
-      <p class="text-[10px] pt-2" style="color:#4A6840;">&copy; 2025 Ringensoft Analytics</p>
+  <!-- Panel izquierdo — carta nocturna del litoral (solo desktop, colores fijos) -->
+  <div class="hidden lg:flex lg:w-[54%] flex-col justify-between p-12 relative overflow-hidden" style="background:#060E1C;">
+    <app-carta-costa></app-carta-costa>
+    <p class="titulo-pagina relative" style="color:#E0EEF8;">FishRoute</p>
+    <div class="relative max-w-[21rem]">
+      <h1 class="titulo-pagina" style="color:#E0EEF8;font-size:2.6rem;line-height:1.08;">Tu próxima salida, trazada antes de zarpar</h1>
+      <p class="text-base mt-4" style="color:#B5C9DA;">Registra tu embarcación, elige la especie y recibe una ruta que respeta tu autonomía y tu bodega.</p>
+      <p class="text-xs mt-8" style="color:#8BADC9;">Datos: NASA MUR SST, clorofila satelital y Open-Meteo</p>
     </div>
   </div>
 
@@ -79,24 +16,17 @@
     <div class="w-full max-w-[360px]">
 
       <!-- Logo móvil -->
-      <div class="lg:hidden flex items-center gap-3 justify-center mb-8">
-        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="1.5" stroke-linecap="round">
-          <path d="M3 18 L12 4 L21 18"/>
-          <path d="M7 18 L12 10 L17 18"/>
-          <line x1="3" y1="18" x2="21" y2="18" stroke-opacity="0.35"/>
-        </svg>
-        <p class="font-black text-base tracking-tight" style="color:var(--text-primary);">Fish<span style="color:var(--accent-cyan);">Route</span> <span class="text-xs font-bold" style="color:var(--accent-cyan);">PRO</span></p>
-      </div>
+      <p class="lg:hidden titulo-pagina mb-8" style="color:var(--text-primary);">FishRoute</p>
 
-      <h2 class="text-xl font-black mb-1 tracking-tight" style="color:var(--text-primary);">Crear cuenta</h2>
+      <h2 class="titulo-pagina mb-1" style="color:var(--text-primary);">Crear cuenta</h2>
       <p class="text-xs mb-5" style="color:var(--text-secondary);">Completa tus datos para comenzar</p>
 
       <!-- Mensaje error/éxito -->
       <div *ngIf="mensaje"
            class="mb-4 px-4 py-3 rounded text-xs font-medium flex items-center gap-2"
            [style]="error
-             ? 'background:rgba(138,24,24,0.1);border:1px solid rgba(138,24,24,0.25);color:var(--accent-red);'
-             : 'background:rgba(58,120,64,0.1);border:1px solid rgba(58,120,64,0.25);color:var(--accent-green);'">
+             ? 'background:color-mix(in srgb, var(--accent-red) 10%, transparent);border:1px solid color-mix(in srgb, var(--accent-red) 25%, transparent);color:var(--accent-red);'
+             : 'background:color-mix(in srgb, var(--accent-green) 10%, transparent);border:1px solid color-mix(in srgb, var(--accent-green) 25%, transparent);color:var(--accent-green);'">
         {{ mensaje }}
       </div>
 
@@ -104,10 +34,10 @@
 
         <!-- Nombre completo -->
         <div>
-          <label class="block text-[9px] font-bold uppercase tracking-widest mb-1.5" style="color:var(--text-label);">Nombre completo *</label>
+          <label class="block text-sm font-semibold mb-1.5" style="color:var(--text-primary);">Nombre completo *</label>
           <input [(ngModel)]="nombre" name="nombre" type="text"
                  placeholder="Juan Pérez García"
-                 class="w-full rounded py-3 px-3.5 text-sm outline-none transition-colors"
+                 class="w-full rounded py-3 px-3.5 text-base outline-none transition-colors"
                  style="background:var(--bg-elevated);border:1px solid var(--border-mid);color:var(--text-primary);"
                  onfocus="this.style.borderColor='var(--border-active)'"
                  onblur="this.style.borderColor='var(--border-mid)'"
@@ -116,37 +46,37 @@
 
         <!-- Usuario -->
         <div>
-          <label class="block text-[9px] font-bold uppercase tracking-widest mb-1.5" style="color:var(--text-label);">Nombre de usuario *</label>
+          <label class="block text-sm font-semibold mb-1.5" style="color:var(--text-primary);">Nombre de usuario *</label>
           <input [(ngModel)]="usuario" name="usuario" type="text"
                  placeholder="juan.perez"
-                 class="w-full rounded py-3 px-3.5 text-sm outline-none transition-colors"
+                 class="w-full rounded py-3 px-3.5 text-base outline-none transition-colors"
                  style="background:var(--bg-elevated);border:1px solid var(--border-mid);color:var(--text-primary);"
                  onfocus="this.style.borderColor='var(--border-active)'"
                  onblur="this.style.borderColor='var(--border-mid)'"
                  required autocomplete="username">
-          <p class="text-[9px] mt-1" style="color:var(--text-label);">Solo letras, números y puntos. Sin espacios.</p>
+          <p class="text-xs mt-1" style="color:var(--text-label);">Solo letras, números y puntos. Sin espacios.</p>
         </div>
 
         <!-- Contraseña -->
         <div>
-          <label class="block text-[9px] font-bold uppercase tracking-widest mb-1.5" style="color:var(--text-label);">Contraseña *</label>
+          <label class="block text-sm font-semibold mb-1.5" style="color:var(--text-primary);">Contraseña *</label>
           <input [(ngModel)]="password" name="password" type="password" placeholder="••••••••"
-                 class="w-full rounded py-3 px-3.5 text-sm outline-none transition-colors"
+                 class="w-full rounded py-3 px-3.5 text-base outline-none transition-colors"
                  style="background:var(--bg-elevated);border:1px solid var(--border-mid);color:var(--text-primary);"
                  onfocus="this.style.borderColor='var(--border-active)'"
                  onblur="this.style.borderColor='var(--border-mid)'"
                  required autocomplete="new-password" minlength="6">
-          <p class="text-[9px] mt-1" style="color:var(--text-label);">Mínimo 6 caracteres</p>
+          <p class="text-xs mt-1" style="color:var(--text-label);">Mínimo 6 caracteres</p>
         </div>
 
         <!-- Teléfono -->
         <div>
-          <label class="block text-[9px] font-bold uppercase tracking-widest mb-1.5" style="color:var(--text-label);">
+          <label class="block text-sm font-semibold mb-1.5" style="color:var(--text-primary);">
             Teléfono <span style="font-weight:400;">(opcional · para alertas SOS)</span>
           </label>
           <input [(ngModel)]="telefono" name="telefono" type="tel"
                  placeholder="+51 999 000 000"
-                 class="w-full rounded py-3 px-3.5 text-sm outline-none transition-colors"
+                 class="w-full rounded py-3 px-3.5 text-base outline-none transition-colors"
                  style="background:var(--bg-elevated);border:1px solid var(--border-mid);color:var(--text-primary);"
                  onfocus="this.style.borderColor='var(--border-active)'"
                  onblur="this.style.borderColor='var(--border-mid)'"
@@ -155,7 +85,7 @@
 
         <button [disabled]="cargando" type="submit"
                 class="w-full font-bold py-3 px-4 rounded outline-none disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center gap-2 transition-all btn-primary"
-                style="background:var(--accent-green);color:#F5EDD8;margin-top:0.5rem;">
+                style="background:var(--accent-cyan);color:var(--sobre-acento);margin-top:0.5rem;">
           <svg *ngIf="cargando" class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="9" stroke-opacity="0.3"/><path d="M12 3a9 9 0 0 1 9 9"/>
           </svg>

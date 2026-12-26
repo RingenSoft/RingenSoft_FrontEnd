@@ -1,6 +1,8 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 
+/** Contadores que se ven sobre la barra de navegación. */
 @Injectable({ providedIn: 'root' })
 export class AlertaBadgeService {
-  alertasRojas = 0;
+  readonly alertasRojas = signal(0);
+  readonly regresosPendientes = signal(0);
 }

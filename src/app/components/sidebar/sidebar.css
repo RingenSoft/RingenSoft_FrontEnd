@@ -1,14 +1,64 @@
-/* Sidebar entra desde la izquierda */
-:host {
-  display: flex;
-  height: 100%;
+:host { display: flex; height: 100%; flex: none; }
+.barra {
+  position: relative; z-index: 50;
+  display: flex; flex-direction: column; align-items: center;
+  width: 84px; height: 100%;
+  padding: 14px 0 82px;   /* abajo va el botón SOS */
+  background: var(--tierra);
 }
-
-aside {
-  animation: slideInLeft 0.3s ease-out both;
+.marca {
+  margin-bottom: 14px;
+  font: 600 1.05rem/1 var(--fuente-titulo);
+  letter-spacing: -0.01em; text-align: center;
+  color: var(--text-primary);
 }
+.secciones { display: flex; flex: 1; flex-direction: column; width: 100%; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.seccion {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  width: 100%; min-height: 58px;
+  font-size: 0.8rem; color: var(--text-primary);
+}
+.seccion svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.seccion:hover { background: color-mix(in srgb, var(--tierra-activa) 55%, transparent); }
+.seccion.activa { background: var(--tierra-activa); font-weight: 700; }
+.seccion.activa svg { color: var(--accent-ruta); }
+.globo {
+  position: absolute; top: 5px; left: calc(50% + 7px);
+  min-width: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--accent-amber); color: var(--sobre-acento);
+  font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+}
+.globo.rojo { background: var(--accent-red); }
+.cuenta {
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 1.5px solid var(--text-primary); color: var(--text-primary);
+  font-size: 0.8rem; font-weight: 700;
+}
+.fondo-menu { position: fixed; inset: 0; z-index: 49; }
+.menu-cuenta {
+  position: absolute; left: 92px; bottom: 82px;
+  width: 210px; padding: 6px 0;
+  background: var(--bg-surface); border: 1px solid var(--border-mid);
+  box-shadow: 0 8px 24px rgba(8, 25, 46, 0.18);
+}
+.menu-cuenta a, .menu-cuenta button { display: block; width: 100%; padding: 10px 16px; font-size: 0.95rem; text-align: left; color: var(--text-primary); }
+.menu-cuenta a:hover, .menu-cuenta button:hover { background: var(--bg-elevated); }
+.menu-nombre { padding: 8px 16px; font-size: 0.85rem; color: var(--text-secondary); border-bottom: 1px solid var(--border-subtle); }
+.solo-movil, .menu-cuenta .solo-movil { display: none; }
 
-@keyframes slideInLeft {
-  from { opacity: 0; transform: translateX(-12px); }
-  to   { opacity: 1; transform: translateX(0); }
+@media (max-width: 767px) {
+  :host { width: 100%; height: auto; }
+  .barra { width: 100%; height: auto; padding: 0 0 env(safe-area-inset-bottom); border-top: 1.2px solid var(--text-primary); }
+  .marca, .costa-menu, .solo-escritorio { display: none; }
+  .secciones { flex-direction: row; overflow: visible; padding-right: 64px; }   /* lugar del botón SOS */
+  .seccion { min-height: 56px; }
+  .seccion.solo-escritorio { display: none; }
+  .seccion.solo-movil { display: flex; }
+  .menu-cuenta .solo-movil { display: block; }
+  .menu-cuenta { left: auto; right: 0; bottom: 100%; }
+}
+@media (min-width: 768px) and (max-height: 640px) {
+  .seccion { min-height: 50px; }
+  .marca { margin-bottom: 6px; }
 }

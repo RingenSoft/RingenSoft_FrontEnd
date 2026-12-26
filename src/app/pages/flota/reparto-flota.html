@@ -1,0 +1,77 @@
+<div class="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-6">
+  <div class="space-y-4">
+    <p class="text-sm" style="color:var(--text-secondary);">Cada barco recibe su propio sector, a su alcance y sin repetir zonas.</p>
+    <div>
+      <label for="reparto-puerto" class="rotulo">Puerto de salida</label>
+      <select id="reparto-puerto" class="control" [(ngModel)]="form.id_puerto">
+        @for (p of puertos; track p.id) { <option [value]="p.id">{{ p.nombre }}</option> }
+      </select>
+    </div>
+    <div>
+      <label for="reparto-especie" class="rotulo">Especie</label>
+      <select id="reparto-especie" class="control" [(ngModel)]="form.especie">
+        @for (e of especies; track e) { <option [value]="e">{{ e }}</option> }
+      </select>
+    </div>
+    <div>
+      <label for="reparto-combustible" class="rotulo">Combustible de cada barco: <b class="data-value">{{ form.combustible_pct * 100 | number: '1.0-0' }}%</b></label>
+      <input id="reparto-combustible" type="range" min="0.1" max="1" step="0.05" [(ngModel)]="form.combustible_pct" class="w-full"/>
+    </div>
+    <fieldset>
+      <legend class="rotulo">Barcos que salen</legend>
+      @for (b of disponibles(); track b.id_embarcacion) {
+        <label class="flex items-center gap-2 py-1.5 cursor-pointer">
+          <input type="checkbox" [checked]="estaElegido(b.id_embarcacion)" (change)="alternar(b.id_embarcacion)"/>
+          <span class="flex-1">{{ b.nombre }}</span>
+          <span class="text-sm data-value" style="color:var(--text-label);">{{ b.capacidad_bodega }} TM</span>
+        </label>
+      } @empty {
+        <p class="text-sm" style="color:var(--accent-amber);">No tienes barcos disponibles para salir.</p>
+      }
+    </fieldset>
+    <button type="button" class="btn principal w-full" (click)="repartir()" [disabled]="calculando() || elegidos().length < 2">
+      {{ calculando() ? 'Repartiendo zonas...' : 'Repartir zonas' }}
+    </button>
+    @if (elegidos().length < 2) {
+      <p class="text-sm" style="color:var(--text-label);">Elige al menos dos barcos. Para uno solo, usa la carta.</p>
+    }
+    @if (error()) { <p role="alert" class="nota-mal">{{ error() }}</p> }
+  </div>
+
+  <div class="min-w-0">
+    <div #lienzo class="h-96 z-0" style="border:1px solid var(--border-mid);"></div>
+
+    @if (resultado(); as r) {
+      <h2 class="subtitulo">Combustible de toda la flota: {{ r.combustible_total_l | number: '1.0-0' }} L</h2>
+      <div class="tabla-ancha">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Barco</th><th class="num">Zonas</th><th class="num">Distancia</th><th class="num">Tiempo</th>
+              <th class="num">Combustible</th><th class="num">FishScore</th><th>Temporada</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of r.asignaciones; track a.id_embarcacion; let i = $index) {
+              <tr>
+                <td class="font-bold whitespace-nowrap">
+                  <span class="inline-block w-3 h-3 rounded-full mr-1.5" [style.background]="colorBarco(i)"></span>{{ a.nombre }}
+                </td>
+                @if (a.resultado; as ruta) {
+                  <td class="num">{{ a.zonas_asignadas }}</td>
+                  <td class="num">{{ ruta.distancia_total_km | number: '1.0-0' }} km</td>
+                  <td class="num">{{ ruta.tiempo_total_horas | number: '1.1-1' }} h</td>
+                  <td class="num">{{ ruta.combustible_usado_l | number: '1.0-0' }} L</td>
+                  <td class="num font-bold">{{ ruta.fish_score_promedio }}</td>
+                } @else {
+                  <td colspan="5" class="nota-mal">Sin ruta{{ a.temporada.en_veda ? '' : ': ' + a.motivo }}</td>
+                }
+                <td style="min-width:240px"><app-temporada [temporada]="a.temporada"/></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
