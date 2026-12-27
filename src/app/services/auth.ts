@@ -50,6 +50,10 @@ export class AuthService {
     return !!localStorage.getItem('token');
   }
 
+  esAdmin(): boolean {
+    return localStorage.getItem('rol') === 'ADMIN';
+  }
+
   getUsuarioActual(): string | null {
     return localStorage.getItem('usuario');
   }

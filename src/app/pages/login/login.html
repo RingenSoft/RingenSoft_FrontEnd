@@ -3,7 +3,7 @@
   <!-- Panel izquierdo — carta nocturna del litoral (solo desktop, colores fijos) -->
   <div class="hidden lg:flex lg:w-[54%] flex-col justify-between p-12 relative overflow-hidden" style="background:#060E1C;">
     <app-carta-costa></app-carta-costa>
-    <p class="titulo-pagina relative" style="color:#E0EEF8;">FishRoute</p>
+    <a routerLink="/" class="titulo-pagina relative" style="color:#E0EEF8;">FishRoute</a>
     <div class="relative max-w-[21rem]">
       <h1 class="titulo-pagina" style="color:#E0EEF8;font-size:2.6rem;line-height:1.08;">Sal a pescar sabiendo a dónde ir</h1>
       <p class="text-base mt-4" style="color:#B5C9DA;">Cruzamos temperatura y clorofila satelital con olas, viento y tu combustible para trazar la ruta.</p>
@@ -16,7 +16,7 @@
     <div class="w-full max-w-[340px]">
 
       <!-- Logo móvil -->
-      <p class="lg:hidden titulo-pagina mb-8" style="color:var(--text-primary);">FishRoute</p>
+      <a routerLink="/" class="block lg:hidden titulo-pagina mb-8" style="color:var(--text-primary);">FishRoute</a>
 
       <h2 class="titulo-pagina mb-1" style="color:var(--text-primary);">Iniciar sesión</h2>
       <p class="text-xs mb-6" style="color:var(--text-secondary);">Accede a tu panel de control pesquero</p>
@@ -81,6 +81,10 @@
           <a routerLink="/registro" class="font-bold hover:underline" style="color:var(--accent-cyan);">
             Crear cuenta gratis
           </a>
+        </p>
+        <p class="text-xs mt-3" style="color:var(--text-secondary);">
+          ¿Lo quieres para tu flota?&nbsp;
+          <a routerLink="/contacto" class="font-bold hover:underline" style="color:var(--accent-cyan);">Pide una demostración</a>
         </p>
       </div>
 

@@ -20,9 +20,9 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((err: HttpErrorResponse) => {
-      // No mostrar banner para auth (los componentes muestran su propio error)
-      const esAuth = req.url.includes('/auth/login') || req.url.includes('/auth/registro');
-      if (!esAuth) {
+      // Estas pantallas muestran su propio error junto al formulario
+      const avisaSola = ['/auth/login', '/auth/registro', '/contacto'].some((r) => req.url.endsWith(r));
+      if (!avisaSola) {
         const base = MENSAJES[err.status] ?? `Error ${err.status}`;
         const mensaje = textoError(err, base);
         errorSvc.mostrar(mensaje, 'error');

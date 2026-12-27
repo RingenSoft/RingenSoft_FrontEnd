@@ -124,6 +124,18 @@ export interface Avistamiento {
   id_usuario?: number | null;
 }
 
+export interface SolicitudContacto {
+  id: number;
+  nombre: string;
+  telefono: string;
+  correo: string | null;
+  puerto: string | null;
+  embarcaciones: number | null;
+  mensaje: string | null;
+  estado: 'NUEVA' | 'CONTACTADA' | 'CERRADA';
+  fecha: string | null;
+}
+
 export interface Plan {
   id: number;
   nombre_viaje: string;
@@ -374,6 +386,25 @@ export class ApiService {
 
   eliminarMantenimiento(id: number): Observable<{ mensaje: string; id: number }> {
     return this.http.delete<{ mensaje: string; id: number }>(`${this.apiUrl}/mantenimientos/${id}`);
+  }
+
+  // CONTACTO (página pública) Y SUS SOLICITUDES (administrador)
+  enviarContacto(
+    datos: Omit<SolicitudContacto, 'id' | 'estado' | 'fecha'> & { acepta: boolean; sitio_web: string },
+  ): Observable<{ mensaje: string }> {
+    return this.http.post<{ mensaje: string }>(`${this.apiUrl}/contacto`, datos);
+  }
+
+  getSolicitudes(): Observable<SolicitudContacto[]> {
+    return this.http.get<SolicitudContacto[]>(`${this.apiUrl}/solicitudes`);
+  }
+
+  actualizarSolicitud(id: number, estado: SolicitudContacto['estado']): Observable<{ id: number; estado: string }> {
+    return this.http.patch<{ id: number; estado: string }>(`${this.apiUrl}/solicitudes/${id}`, { estado });
+  }
+
+  eliminarSolicitud(id: number): Observable<{ mensaje: string; id: number }> {
+    return this.http.delete<{ mensaje: string; id: number }>(`${this.apiUrl}/solicitudes/${id}`);
   }
 
   // RANKINGS

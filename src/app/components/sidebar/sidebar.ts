@@ -1,5 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth';
 import { AlertaBadgeService } from '../../services/alerta-badge.service';
 import { ThemeService } from '../../services/theme.service';
@@ -45,6 +47,7 @@ export class SidebarComponent {
   readonly theme = inject(ThemeService);
   readonly avisos = inject(AlertaBadgeService);
   private readonly auth = inject(AuthService);
+  readonly esAdmin = this.auth.esAdmin();
 
   readonly costa = COSTA_BORDE;
   readonly secciones = SECCIONES;
@@ -56,6 +59,15 @@ export class SidebarComponent {
     .join('')
     .toUpperCase()
     .slice(0, 2);
+
+  constructor() {
+    if (!this.esAdmin || this.avisos.solicitudesNuevas() !== null) return;
+    this.avisos.solicitudesNuevas.set(0);   // la barra se crea en cada página: se consulta una sola vez
+    inject(ApiService).getSolicitudes().pipe(takeUntilDestroyed()).subscribe({
+      next: (s) => this.avisos.solicitudesNuevas.set(s.filter((x) => x.estado === 'NUEVA').length),
+      error: () => {},
+    });
+  }
 
   pendientes(s: Seccion): number {
     if (s.ruta === '/bitacora') return this.avisos.regresosPendientes();

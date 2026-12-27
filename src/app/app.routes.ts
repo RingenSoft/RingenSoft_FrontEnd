@@ -1,10 +1,18 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './guards/auth-guard';
+import { adminGuard, authGuard, sinSesionGuard } from './guards/auth-guard';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'login', pathMatch: 'full' },
-
   // --- Rutas Públicas ---
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./pages/inicio/inicio').then(m => m.InicioComponent),
+    canActivate: [sinSesionGuard]
+  },
+  {
+    path: 'contacto',   // la misma página, abierta en el formulario: sirve para compartir el enlace
+    loadComponent: () => import('./pages/inicio/inicio').then(m => m.InicioComponent)
+  },
   {
     path: 'login',
     loadComponent: () => import('./pages/login/login').then(m => m.LoginComponent)
@@ -71,6 +79,11 @@ export const routes: Routes = [
     path: 'bitacora',
     loadComponent: () => import('./pages/bitacora/bitacora').then(m => m.BitacoraComponent),
     canActivate: [authGuard]
+  },
+  {
+    path: 'solicitudes',
+    loadComponent: () => import('./pages/solicitudes/solicitudes').then(m => m.SolicitudesComponent),
+    canActivate: [authGuard, adminGuard]
   },
   { path: '**', redirectTo: 'mapa' },
 ];

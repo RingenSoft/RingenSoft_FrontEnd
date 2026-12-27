@@ -1,0 +1,65 @@
+:host { display: block; background: var(--bg-base); color: var(--text-primary); }
+.tierra {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem 1.5rem;
+  padding: 0.6rem clamp(1rem, 5vw, 4.5rem); background: var(--tierra);
+}
+header.tierra { border-bottom: 1.2px solid var(--text-primary); }
+footer.tierra { border-top: 1.2px solid var(--text-primary); padding-block: 1.4rem; font-size: 0.92rem; }
+.marca { font: 600 1.35rem/1.2 var(--fuente-titulo); }
+nav { display: flex; gap: 1.5rem; }
+nav > * { min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+nav > *:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+section { padding: clamp(2.5rem, 6vw, 5rem) clamp(1rem, 5vw, 4.5rem); }
+h1, h2 { font-family: var(--fuente-titulo); font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+h1 { font-size: clamp(2.2rem, 1.2rem + 3.6vw, 4rem); line-height: 1.05; }
+h2 { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem); line-height: 1.15; margin-bottom: 1.25rem; }
+h3 { font-weight: 700; font-size: 1.1rem; }
+p { line-height: 1.55; }
+
+.portada { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: clamp(2rem, 4vw, 4rem); align-items: center; padding-right: 0; }
+.portada p { margin-top: 1.25rem; font-size: 1.12rem; color: var(--text-secondary); max-width: 32rem; }
+.acciones { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
+.acciones .btn { min-height: 46px; padding-inline: 1.3rem; font-size: 1rem; }
+.portada img { width: 100%; height: auto; border: 1.2px solid var(--text-primary); border-right: 0; }
+figcaption { margin-top: 0.6rem; font-size: 0.9rem; color: var(--text-label); }
+
+.salida { display: grid; grid-template-columns: minmax(0, 34rem) minmax(0, 21rem); gap: clamp(2rem, 8vw, 8rem); align-items: center; background: var(--bg-surface); }
+.salida img { width: 100%; height: auto; border: 1px solid var(--border-mid); }
+/* El mismo itinerario que dibuja la app: puntos numerados sobre la línea magenta de la ruta */
+.itinerario { counter-reset: paso; }
+.itinerario li { position: relative; counter-increment: paso; padding: 0 0 1.6rem 3.4rem; }
+.itinerario li::before {
+  content: counter(paso); position: absolute; z-index: 1; left: 0; top: -3px; width: 34px; height: 34px;
+  display: grid; place-items: center; border: 2.5px solid var(--accent-ruta); border-radius: 50%;
+  background: var(--bg-surface); font-weight: 700;
+}
+.itinerario li:not(:last-child)::after { content: ''; position: absolute; left: 16px; top: 0; bottom: 0; width: 2.5px; background: var(--accent-ruta); }
+.itinerario p { margin-top: 0.2rem; color: var(--text-secondary); }
+.flota { padding-top: 1.25rem; border-top: 1px solid var(--border-mid); }
+
+.datos { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(2rem, 7vw, 7rem); }
+.datos .tabla th, .datos .tabla td { padding: 0.75rem 0.75rem 0.75rem 0; border-bottom: 1px solid var(--border-mid); font-size: 1rem; vertical-align: top; }
+.datos .tabla th { color: var(--text-primary); white-space: normal; }
+.datos p { margin-bottom: 1rem; }
+
+.contacto { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(2rem, 6vw, 6rem); align-items: start; background: var(--bg-surface); border-top: 1px solid var(--border-mid); }
+.contacto > div > p { max-width: 30rem; color: var(--text-secondary); font-size: 1.05rem; }
+.directo { margin-top: 1.25rem; }
+.directo a { margin-left: 0.6rem; }
+form { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.ancho { grid-column: 1 / -1; }
+form .control { min-height: 44px; }
+form .btn { min-height: 48px; font-size: 1rem; }
+.acepta { display: flex; gap: 0.7rem; align-items: flex-start; font-size: 0.92rem; color: var(--text-secondary); cursor: pointer; }
+.acepta input { width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: var(--accent-cyan); }
+.trampa { position: absolute; left: -9999px; }
+.gracias { padding: 1.5rem 0; border-block: 1.5px solid var(--accent-green); }
+
+@media (max-width: 900px) {
+  .portada, .salida, .datos, .contacto { grid-template-columns: minmax(0, 1fr); }
+  .portada { padding-right: clamp(1rem, 5vw, 4.5rem); }
+  .portada img { border-right: 1.2px solid var(--text-primary); }
+  .salida img { max-width: 21rem; }
+}
+@media (max-width: 480px) { form { grid-template-columns: 1fr; } }

@@ -1,0 +1,41 @@
+<div class="h-screen flex overflow-hidden page-layout">
+  <app-sidebar></app-sidebar>
+  <main class="flex-1 min-w-0 flex flex-col">
+    <header class="cabecera"><h1>Solicitudes de contacto</h1></header>
+    <div class="pagina">
+      @if (cargando()) {
+        <p style="color:var(--text-secondary);">Cargando solicitudes...</p>
+      } @else if (solicitudes().length) {
+        <table class="tabla fichas">
+          <thead><tr><th>Fecha</th><th>Quién</th><th>Contacto</th><th>Mensaje</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            @for (s of solicitudes(); track s.id) {
+              <tr>
+                <td data-t="Fecha" class="data-value">{{ s.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td data-t="Quién">
+                  <b>{{ s.nombre }}</b>
+                  <small>
+                    {{ s.puerto ? nombrePuerto(s.puerto) : 'Sin puerto' }}@if (s.embarcaciones) {, {{ s.embarcaciones }} {{ s.embarcaciones === 1 ? 'barco' : 'barcos' }}}
+                  </small>
+                </td>
+                <td data-t="Contacto">
+                  <a class="enlace" [href]="whatsapp(s)" target="_blank" rel="noopener">{{ s.telefono }}</a>
+                  @if (s.correo) { <small><a [href]="'mailto:' + s.correo">{{ s.correo }}</a></small> }
+                </td>
+                <td data-t="Mensaje" style="overflow-wrap:anywhere;">{{ s.mensaje || '—' }}</td>
+                <td data-t="Estado">
+                  <select class="control" [value]="s.estado" [attr.aria-label]="'Estado de ' + s.nombre" (change)="cambiarEstado(s, $event)">
+                    <option value="NUEVA">Nueva</option><option value="CONTACTADA">Contactada</option><option value="CERRADA">Cerrada</option>
+                  </select>
+                </td>
+                <td class="num"><button type="button" class="enlace peligro" (click)="eliminar(s)">Eliminar</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <div class="vacio"><p><b>Todavía no hay solicitudes</b>Aquí verás a quien pida una demostración desde la página de inicio.</p></div>
+      }
+    </div>
+  </main>
+</div>

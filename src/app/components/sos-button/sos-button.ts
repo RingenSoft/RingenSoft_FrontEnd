@@ -152,13 +152,13 @@ export class SosButtonComponent {
   resultado  = signal<'ENVIADO' | 'SIN_CONTACTO' | 'ENVIO_FALLIDO' | 'SIN_CONEXION' | null>(null);
   mensajeSOS = '';
 
-  private readonly RUTAS_OCULTAS = ['/login', '/registro'];
+  private readonly RUTAS_PUBLICAS = ['/', '/contacto', '/login', '/registro'];
 
   constructor() {
     this.router.events.pipe(
       filter(e => e instanceof NavigationEnd)
     ).subscribe((e: NavigationEnd) => {
-      this.visible.set(!this.RUTAS_OCULTAS.some(r => e.urlAfterRedirects.startsWith(r)));
+      this.visible.set(!this.RUTAS_PUBLICAS.includes(e.urlAfterRedirects.split(/[?#]/)[0]));
     });
   }
 
