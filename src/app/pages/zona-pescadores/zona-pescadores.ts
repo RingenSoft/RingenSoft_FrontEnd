@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, ViewChild, ElementRef, DestroyRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiService } from '../../services/api.service';
 import { SidebarComponent } from '../../components/sidebar/sidebar';
@@ -11,7 +12,7 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-zona-pescadores',
   standalone: true,
-  imports: [CommonModule, SidebarComponent, FormsModule],
+  imports: [CommonModule, SidebarComponent, FormsModule, RouterLink],
   templateUrl: 'zona-pescadores.html',
   styleUrl: 'zona-pescadores.css'
 })
@@ -19,7 +20,8 @@ export class ZonaPescadoresComponent implements OnInit, OnDestroy {
 
   @ViewChild('chatBottom') chatBottomRef!: ElementRef;
 
-  tab: 'avistamientos' | 'chat' = 'avistamientos';
+  tab: 'avistamientos' | 'chat' =
+    inject(ActivatedRoute).snapshot.queryParamMap.get('ver') === 'chat' ? 'chat' : 'avistamientos';
 
   // --- Avistamientos ---
   avistamientos:    any[] = [];
@@ -52,14 +54,17 @@ export class ZonaPescadoresComponent implements OnInit, OnDestroy {
   textoMensaje    = '';
   tipoMensaje     = 'GENERAL';
   miNombre        = '';
-  private chatInterval: ReturnType<typeof setInterval> | undefined;
+  private chatInterval:  ReturnType<typeof setInterval> | undefined;
+  private pingInterval:  ReturnType<typeof setInterval> | undefined;
   private ws?: WebSocket;
 
+  readonly baseFotos = environment.apiUrl.replace('/api/v2', '');
+
   tiposMensaje = [
-    { id: 'GENERAL',   label: 'General',  emoji: '💬' },
-    { id: 'ALERTA',    label: 'Alerta',   emoji: '⚠️' },
-    { id: 'PREGUNTA',  label: 'Pregunta', emoji: '❓' },
-    { id: 'OFERTA',    label: 'Oferta',   emoji: '🤝' },
+    { id: 'GENERAL',   label: 'General' },
+    { id: 'ALERTA',    label: 'Alerta' },
+    { id: 'PREGUNTA',  label: 'Pregunta' },
+    { id: 'OFERTA',    label: 'Oferta' },
   ];
 
   private readonly destroyRef = inject(DestroyRef);
@@ -79,6 +84,7 @@ export class ZonaPescadoresComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     if (this.chatInterval) clearInterval(this.chatInterval);
+    if (this.pingInterval) clearInterval(this.pingInterval);
     this.ws?.close();
   }
 
@@ -113,8 +119,8 @@ export class ZonaPescadoresComponent implements OnInit, OnDestroy {
         }, 15000);
       };
 
-      // Ping keepalive cada 25 s
-      setInterval(() => {
+      // Ping keepalive cada 25 s — guardado para limpiarlo en ngOnDestroy
+      this.pingInterval = setInterval(() => {
         if (this.ws?.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({ type: 'ping' }));
         }
@@ -224,7 +230,8 @@ export class ZonaPescadoresComponent implements OnInit, OnDestroy {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (msg: any) => {
-          this.mensajes.push(msg);
+          // El WebSocket suele entregarlo antes que esta respuesta
+          if (!this.mensajes.some((m: any) => m.id === msg.id)) this.mensajes.push(msg);
           this.textoMensaje    = '';
           this.tipoMensaje     = 'GENERAL';
           this.enviandoMensaje = false;
@@ -235,6 +242,11 @@ export class ZonaPescadoresComponent implements OnInit, OnDestroy {
       });
   }
 
+  abrirChat() {
+    this.tab = 'chat';
+    setTimeout(() => this.scrollChat());
+  }
+
   scrollChat() {
     if (this.chatBottomRef) {
       this.chatBottomRef.nativeElement.scrollIntoView({ behavior: 'smooth' });
@@ -243,21 +255,6 @@ export class ZonaPescadoresComponent implements OnInit, OnDestroy {
 
   esMio(msg: any): boolean {
     return msg.autor === this.miNombre;
-  }
-
-  tipoBadge(tipo: string): string {
-    const map: Record<string, string> = {
-      'ALERTA':   'bg-red-900/40 text-red-300 border border-red-700/40',
-      'PREGUNTA': 'bg-blue-900/40 text-blue-300 border border-blue-700/40',
-      'OFERTA':   'bg-green-900/40 text-green-300 border border-green-700/40',
-      'GENERAL':  '',
-    };
-    return map[tipo] || '';
-  }
-
-  tipoEmoji(tipo: string): string {
-    const t = this.tiposMensaje.find(t => t.id === tipo);
-    return t ? t.emoji : '💬';
   }
 
   // =================== Shared ===================
@@ -271,15 +268,5 @@ export class ZonaPescadoresComponent implements OnInit, OnDestroy {
     if (diffMin < 60) return `hace ${diffMin}m`;
     if (diffHrs < 24) return `hace ${diffHrs}h`;
     return `hace ${diffDias}d`;
-  }
-
-  especieColor(especie: string): string {
-    const colores: Record<string, string> = {
-      'ANCHOVETA': 'bg-blue-900/50 text-blue-300',
-      'BONITO':    'bg-orange-900/50 text-orange-300',
-      'CABALLA':   'bg-green-900/50 text-green-300',
-      'JUREL':     'bg-purple-900/50 text-purple-300'
-    };
-    return colores[especie] ?? 'bg-slate-700 text-slate-300';
   }
 }

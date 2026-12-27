@@ -1,14 +1,15 @@
-import { Component, OnDestroy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../services/auth';
 import { Subscription, timer } from 'rxjs';
+import { CartaCostaComponent } from '../../components/carta-costa/carta-costa';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, CommonModule, RouterLink],
+  imports: [FormsModule, CommonModule, RouterLink, CartaCostaComponent],
   templateUrl: 'login.html',
   styleUrl: 'login.css'
 })
@@ -22,7 +23,11 @@ export class LoginComponent implements OnDestroy {
   private loginSub?: Subscription;
   private timerSub?: Subscription;
 
-  constructor(private auth: AuthService, private router: Router) {}
+  constructor(
+    private auth: AuthService,
+    private router: Router,
+    private cdr: ChangeDetectorRef,   // sin zone.js hay que avisar del cambio tras cada respuesta
+  ) {}
 
   ngOnDestroy() {
     this.loginSub?.unsubscribe();
@@ -43,6 +48,7 @@ export class LoginComponent implements OnDestroy {
     this.timerSub = timer(5000).subscribe(() => {
       if (this.cargando) {
         this.infoMsg = 'El servidor está iniciando, espera unos segundos...';
+        this.cdr.markForCheck();
       }
     });
 
@@ -50,7 +56,7 @@ export class LoginComponent implements OnDestroy {
       next: () => {
         this.cargando = false;
         this.timerSub?.unsubscribe();
-        this.router.navigate(['/dashboard']);
+        this.router.navigate(['/mapa']);
       },
       error: (err) => {
         this.cargando = false;
@@ -66,6 +72,7 @@ export class LoginComponent implements OnDestroy {
         } else {
           this.errorMsg = 'Error inesperado. Intenta de nuevo.';
         }
+        this.cdr.markForCheck();
       }
     });
   }

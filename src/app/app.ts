@@ -6,7 +6,6 @@ import { ConnectionBannerComponent } from './components/connection-banner/connec
 import { SosButtonComponent } from './components/sos-button/sos-button';
 import { OnboardingComponent } from './components/onboarding/onboarding';
 import { ThemeService } from './services/theme.service';
-import { SidebarStateService } from './services/sidebar-state.service';
 
 @Component({
   selector: 'app-root',
@@ -17,7 +16,6 @@ import { SidebarStateService } from './services/sidebar-state.service';
 })
 export class AppComponent implements OnInit {
   private readonly theme   = inject(ThemeService);
-  readonly sidebar = inject(SidebarStateService);
   title = 'ringensoft-frontend';
 
   ngOnInit(): void {

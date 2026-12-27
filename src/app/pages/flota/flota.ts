@@ -1,34 +1,24 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ApiService } from '../../services/api.service';
+import { ApiService, Mantenimiento } from '../../services/api.service';
 import { SidebarComponent } from '../../components/sidebar/sidebar';
-
-interface Mantenimiento {
-  id: string;
-  id_embarcacion: string;
-  nombre_embarcacion: string;
-  fecha: string;
-  tipo: string;
-  descripcion: string;
-  costo: number;
-  proxima_revision: string;
-}
+import { RepartoFlotaComponent } from './reparto-flota';
 
 @Component({
   selector: 'app-flota',
   standalone: true,
-  imports: [CommonModule, SidebarComponent, FormsModule],
+  imports: [CommonModule, SidebarComponent, FormsModule, RepartoFlotaComponent],
   templateUrl: 'flota.html',
   styleUrl: 'flota.css'
 })
-export class FlotaComponent implements OnInit, OnDestroy {
+export class FlotaComponent implements OnInit {
 
   readonly ANIO_MIN = 1950;
   readonly ANIO_MAX = new Date().getFullYear();
 
-  tabActiva: 'embarcaciones' | 'mantenimiento' = 'embarcaciones';
+  tabActiva: 'embarcaciones' | 'reparto' | 'mantenimiento' = 'embarcaciones';
 
   embarcaciones: any[] = [];
   cargando      = true;
@@ -78,7 +68,7 @@ export class FlotaComponent implements OnInit, OnDestroy {
     this.cargarMantenimientos();
   }
 
-  ngOnDestroy() {}
+  // DestroyRef maneja limpieza de observables vía takeUntilDestroyed
 
   private mostrarMensaje(texto: string, esError = false) {
     if (esError) {
@@ -142,7 +132,20 @@ export class FlotaComponent implements OnInit, OnDestroy {
       });
   }
 
+  abrirPestana(pestana: typeof this.tabActiva) {
+    this.cerrarCajones();
+    this.tabActiva = pestana;
+  }
+
+  cerrarCajones() {
+    this.mostrarFormulario   = false;
+    this.mostrarFormMant     = false;
+    this.editandoBarco       = null;
+    this.historialModalBarco = null;
+  }
+
   abrirEdicion(barco: any) {
+    this.cerrarCajones();
     this.editandoBarco = barco;
     this.barcoEditado  = { ...barco };
   }
@@ -177,6 +180,7 @@ export class FlotaComponent implements OnInit, OnDestroy {
   }
 
   verHistorial(barco: any) {
+    this.cerrarCajones();
     this.historialModalBarco = barco;
     this.historialBarco      = [];
     this.cargandoHistorial   = true;
@@ -209,23 +213,6 @@ export class FlotaComponent implements OnInit, OnDestroy {
           barco.estado = estadoAnterior;
           this.mostrarMensaje('Error al cambiar estado.', true);
           this.cdr.detectChanges();
-        }
-      });
-  }
-
-  optimizar(id: string, nombre: string) {
-    this.mensaje = `Calculando ruta óptima para ${nombre}...`;
-    this.cdr.detectChanges();
-    this.api.calcularRutaOptima({ id_embarcacion: id, id_puerto: 'CHIMBOTE' })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (res: any) => {
-          this.mensaje = `Ruta generada: ${res.resultado?.distancia_total_km ?? '—'} km`;
-          this.cdr.detectChanges();
-          setTimeout(() => { this.mensaje = ''; this.cdr.detectChanges(); }, 5000);
-        },
-        error: () => {
-          this.mostrarMensaje('Error al calcular ruta.', true);
         }
       });
   }
@@ -280,26 +267,14 @@ export class FlotaComponent implements OnInit, OnDestroy {
 
   proximasRevisiones(): Mantenimiento[] {
     return this.mantenimientos
-      .filter(m => m.proxima_revision)
-      .sort((a, b) => new Date(a.proxima_revision).getTime() - new Date(b.proxima_revision).getTime())
+      .filter(m => m.proxima_revision != null)
+      .sort((a, b) => new Date(a.proxima_revision!).getTime() - new Date(b.proxima_revision!).getTime())
       .slice(0, 5);
   }
 
-  diasParaRevision(fecha: string): number {
+  diasParaRevision(fecha: string | null): number {
+    if (!fecha) return 999;
     const diff = new Date(fecha).getTime() - new Date().getTime();
     return Math.ceil(diff / (1000 * 60 * 60 * 24));
-  }
-
-  tipoColor(tipo: string): string {
-    const colores: Record<string, string> = {
-      'PREVENTIVO':  'bg-blue-100 text-blue-700',
-      'CORRECTIVO':  'bg-red-100 text-red-700',
-      'MOTOR':       'bg-orange-100 text-orange-700',
-      'CASCO':       'bg-slate-100 text-slate-700',
-      'ELECTRONICA': 'bg-purple-100 text-purple-700',
-      'COMBUSTIBLE': 'bg-yellow-100 text-yellow-700',
-      'PINTURA':     'bg-green-100 text-green-700'
-    };
-    return colores[tipo] ?? 'bg-slate-100 text-slate-700';
   }
 }

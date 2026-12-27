@@ -1,0 +1,89 @@
+.carta {
+  display: grid; flex: 1; min-width: 0; min-height: 0;
+  grid-template: "panel mapa" minmax(0, 1fr) "panel horas" auto / 356px minmax(0, 1fr);
+}
+.carta-panel {
+  grid-area: panel;
+  display: flex; flex-direction: column; gap: 0.95rem;
+  padding: 1.1rem 1.25rem 1.5rem 2.1rem;   /* a la izquierda asoma la costa */
+  overflow-y: auto; border-right: 1px solid var(--border-mid);
+}
+.panel-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.panel-titulo .enlace { flex: none; }
+.panel-titulo h1 { font: 600 1.25rem/1.2 var(--fuente-titulo); letter-spacing: -0.01em; }
+.pendiente { font-size: 0.92rem; padding-left: 0.7rem; border-left: 3px solid var(--accent-amber); }
+.fila-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+.fila-campos.tres { padding-top: 0.6rem; }
+.datos-barco summary { cursor: pointer; font-size: 0.92rem; font-weight: 600; }
+.datos-barco summary span { font-weight: 400; color: var(--text-secondary); margin-left: 0.35rem; }
+.acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.acciones .btn { padding: 0 0.5rem; }
+
+.opciones li { padding: 0.8rem 0; border-top: 1px solid var(--border-mid); font-size: 0.93rem; }
+.opciones .btn { margin-top: 0.55rem; }
+.opcion-nombre { display: flex; justify-content: space-between; font-size: 1rem; }
+.opcion-nombre span { font-size: 0.85rem; font-weight: 700; color: var(--accent-green); }
+
+.itinerario li { position: relative; display: flex; align-items: center; gap: 0.75rem; min-height: 46px; font-size: 0.94rem; }
+.itinerario li:not(:last-child)::after {
+  content: ''; position: absolute; left: 12px; top: calc(50% + 13px); height: calc(100% - 26px);
+  border-left: 2px solid var(--accent-ruta);
+}
+.itinerario small { display: block; font-size: 0.82rem; color: var(--text-label); }
+.parada { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border: 2px solid var(--accent-ruta); border-radius: 50%; font-size: 0.8rem; font-weight: 700; }
+.puerto .parada { border-color: var(--text-primary); background: var(--tierra); }
+.tramo { margin-left: auto; color: var(--text-secondary); }
+
+.calculadora { display: grid; gap: 0.7rem; padding-top: 0.9rem; border-top: 1px solid var(--border-mid); }
+.calculadora h2 { font-weight: 700; }
+.calculadora .total { font-size: 1.05rem; font-weight: 700; }
+.calculadora .total dt { color: inherit; }
+
+.carta-mapa { grid-area: mapa; position: relative; min-height: 0; isolation: isolate; }
+#mapa-leaflet { position: absolute; inset: 0; z-index: 0; }
+.capas { position: absolute; z-index: 1; top: 12px; right: 12px; display: flex; flex-direction: column; border: 1px solid var(--border-mid); background: var(--bg-panel); }
+.capas button { display: flex; align-items: center; gap: 0.55rem; min-height: 38px; padding: 0 0.8rem; font-size: 0.88rem; color: var(--text-secondary); }
+.capas button + button { border-top: 1px solid var(--border-subtle); }
+.capas button::before { content: ''; width: 11px; height: 11px; border: 1.5px solid currentColor; }
+.capas button[aria-pressed='true'] { font-weight: 700; color: var(--text-primary); }
+.capas button[aria-pressed='true']::before { background: var(--accent-cyan); border-color: var(--accent-cyan); }
+.leyenda {
+  position: absolute; z-index: 1; left: 0; bottom: 0; max-width: calc(100% - 70px);
+  display: flex; flex-wrap: wrap; gap: 0.1rem 0.9rem; padding: 0.35rem 0.8rem;
+  background: var(--bg-panel); font-size: 0.82rem; color: var(--text-secondary);
+}
+.leyenda i { display: inline-block; width: 9px; height: 9px; margin-right: 0.35rem; border-radius: 50%; }
+.leyenda b { color: var(--text-primary); }
+
+.carta-horas { grid-area: horas; min-width: 0; background: var(--bg-surface); border-top: 1.5px solid var(--text-primary); }
+.ahora { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 1.1rem; padding: 0.55rem 1rem 0.45rem; font-size: 0.92rem; }
+.ahora-lugar { color: var(--text-secondary); font-size: 0.92rem; }
+.ahora-estado { font-weight: 700; }
+.ahora dl { display: flex; flex-wrap: wrap; gap: 0.1rem 1.1rem; }
+.ahora dl div { display: flex; gap: 0.35rem; white-space: nowrap; }
+.ahora dt { color: var(--text-secondary); }
+.ahora dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+.tira { overflow-x: auto; border-top: 1px solid var(--border-subtle); }
+.tira table { border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.tira th { position: sticky; left: 0; z-index: 1; min-width: 96px; padding: 0 0.75rem 0 1rem; background: var(--bg-surface); font-weight: 400; text-align: left; white-space: nowrap; color: var(--text-secondary); }
+.tira td { min-width: 40px; height: 27px; padding: 0 5px; text-align: center; white-space: nowrap; }
+.tira .hora td { color: var(--text-secondary); }
+.tira .hora td.dia { font-weight: 700; color: var(--text-primary); }
+.tira td.dia { border-left: 1.5px solid var(--text-primary); }
+.tira [data-nivel='bueno'] { background: color-mix(in srgb, var(--accent-green) 16%, transparent); }
+.tira [data-nivel='cuidado'] { background: color-mix(in srgb, var(--accent-amber) 28%, transparent); }
+.tira [data-nivel='peligro'] { background: color-mix(in srgb, var(--accent-red) 34%, transparent); font-weight: 700; }
+.manana { padding: 0.45rem 1rem; border-top: 1px solid var(--border-subtle); font-size: 0.9rem; }
+.solo-movil { display: none; }
+
+@media (min-width: 768px) and (max-width: 1100px) { .carta { grid-template-columns: 310px minmax(0, 1fr); } }
+@media (max-width: 767px) {
+  .carta { position: relative; grid-template: "mapa" minmax(0, 1fr) "horas" auto / minmax(0, 1fr); }
+  .solo-movil { display: inline-flex; }
+  .carta-panel { display: none; }
+  .carta-panel.abierto { display: flex; position: absolute; inset: 0; z-index: 20; padding: 1.1rem 1rem 2rem; background: var(--bg-base); }
+  .abrir-panel { position: absolute; z-index: 1; top: 12px; left: 12px; max-width: calc(100% - 185px); }
+  .leyenda span:first-child { display: none; }
+  .ahora dl div:nth-child(3), .ahora dl div:nth-child(5) { display: none; }
+  .manana { display: none; }
+}

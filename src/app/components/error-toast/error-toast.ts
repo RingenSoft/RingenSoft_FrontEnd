@@ -36,7 +36,7 @@ export class ErrorToastComponent {
   readonly svc = inject(ErrorGlobalService);
 
   estiloTipo(tipo: string): string {
-    const base = 'color:#F8FAFC;font-family:Inter,sans-serif;';
+    const base = 'color:#F8FAFC;font-family:var(--fuente-texto);';
     if (tipo === 'error')   return base + 'background:#8A1818;border:1px solid rgba(255,255,255,0.12);';
     if (tipo === 'warning') return base + 'background:#8A6020;border:1px solid rgba(255,255,255,0.12);';
     return base + 'background:#2A5070;border:1px solid rgba(255,255,255,0.12);';

@@ -1,244 +1,114 @@
-<div class="h-screen flex overflow-hidden font-sans page-layout" style="background:var(--bg-base);">
+<div class="h-screen flex overflow-hidden page-layout">
   <app-sidebar></app-sidebar>
 
-  <main class="flex-1 flex flex-col overflow-hidden">
-
-    <!-- Header -->
-    <div class="px-6 py-4 flex items-center justify-between flex-shrink-0"
-         style="background:var(--bg-surface);border-bottom:1px solid var(--border-subtle);">
-      <div>
-        <h1 class="text-xl font-black tracking-tight flex items-center gap-2.5" style="color:var(--text-primary);">
-          <span class="w-9 h-9 rounded-xl flex items-center justify-center text-lg"
-                style="background:rgba(29,158,117,0.15);border:1px solid rgba(29,158,117,0.3);">🌊</span>
-          Zona de Pescadores
-        </h1>
-        <p class="text-xs mt-0.5" style="color:var(--text-secondary);">Comunidad pesquera · Avistamientos y chat en tiempo real</p>
-      </div>
-
-      <!-- Tabs -->
-      <div class="flex gap-1 rounded-xl p-1" style="background:var(--bg-elevated);">
-        <button (click)="tab = 'avistamientos'"
-                class="px-4 py-2 rounded-lg text-sm font-bold transition-all"
-                [ngClass]="tab === 'avistamientos' ? 'text-white shadow-md' : ''"
-                [style]="tab === 'avistamientos' ? 'background:var(--accent-green);' : 'color:var(--text-secondary);'">
-          🐟 Avistamientos
-        </button>
-        <button (click)="tab = 'chat'; scrollChat()"
-                class="px-4 py-2 rounded-lg text-sm font-bold transition-all"
-                [ngClass]="tab === 'chat' ? 'text-white shadow-md' : ''"
-                [style]="tab === 'chat' ? 'background:var(--accent-blue);' : 'color:var(--text-secondary);'">
-          💬 Chat
-        </button>
-      </div>
-    </div>
-
-    <!-- =================== TAB AVISTAMIENTOS =================== -->
-    <div *ngIf="tab === 'avistamientos'" class="flex-1 overflow-y-auto p-6 animate-fade-in">
-
-      <div class="flex items-center justify-between mb-4">
-        <p class="text-slate-500 text-sm">
-          <span class="text-white font-bold">{{ avistamientos.length }}</span>
-          avistamiento{{ avistamientos.length !== 1 ? 's' : '' }} recientes
-        </p>
-        <button (click)="mostrarFormulario = !mostrarFormulario"
-                class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all"
-                [ngClass]="mostrarFormulario ? 'bg-slate-700 text-slate-300' : 'bg-teal-600 hover:bg-teal-500 text-white shadow-lg shadow-teal-900/40'">
-          <span>{{ mostrarFormulario ? '✕ Cancelar' : '+ Reportar' }}</span>
-        </button>
-      </div>
-
-      <!-- Formulario -->
-      <div *ngIf="mostrarFormulario"
-           class="rounded-2xl shadow-xl p-5 mb-5 animate-slide-up"
-           style="background:var(--bg-surface);border:1px solid rgba(29,158,117,0.3);">
-        <h3 class="font-bold mb-4 flex items-center gap-2" style="color:var(--text-primary);">
-          <span class="text-lg">🐟</span> Nuevo avistamiento
-        </h3>
-        <div class="grid grid-cols-2 gap-3 mb-3">
-          <div>
-            <label class="text-xs font-bold uppercase tracking-wide mb-1.5 block" style="color:var(--text-secondary);">Especie</label>
-            <select [(ngModel)]="nuevoAvistamiento.especie"
-                    class="w-full rounded-xl px-3 py-2.5 text-sm outline-none transition-colors"
-                    style="background:var(--bg-elevated);border:1px solid var(--border-subtle);color:var(--text-primary);">
-              <option *ngFor="let e of especies" [value]="e">{{ e }}</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-xs font-bold uppercase tracking-wide mb-1.5 block" style="color:var(--text-secondary);">Zona</label>
-            <select [(ngModel)]="nuevoAvistamiento.zona"
-                    class="w-full rounded-xl px-3 py-2.5 text-sm outline-none transition-colors"
-                    style="background:var(--bg-elevated);border:1px solid var(--border-subtle);color:var(--text-primary);">
-              <option *ngFor="let p of puertos" [value]="p">{{ p }}</option>
-            </select>
-          </div>
+  <main class="flex-1 min-w-0 flex flex-col">
+    <header class="cabecera">
+      <h1>Comunidad</h1>
+      <nav class="pestanas" aria-label="Comunidad">
+        <button type="button" [class.activa]="tab === 'avistamientos'" (click)="tab = 'avistamientos'">Avistamientos</button>
+        <button type="button" [class.activa]="tab === 'chat'" (click)="abrirChat()">Chat</button>
+        <a routerLink="/rankings">Rankings</a>
+      </nav>
+      @if (tab === 'avistamientos') {
+        <div class="cabecera-acciones">
+          <button type="button" class="btn principal" (click)="mostrarFormulario = true">Reportar</button>
         </div>
-        <textarea [(ngModel)]="nuevoAvistamiento.descripcion" rows="3"
-                  placeholder="Describe el avistamiento: densidad, temperatura del agua, visibilidad..."
-                  class="w-full rounded-xl px-3 py-2.5 text-sm outline-none resize-none mb-3 transition-colors"
-                  style="background:var(--bg-elevated);border:1px solid var(--border-subtle);color:var(--text-primary);"></textarea>
+      }
+    </header>
 
-        <!-- Subida de foto -->
-        <div class="mb-3">
-          <label class="text-xs font-bold uppercase tracking-wide mb-1.5 block" style="color:var(--text-secondary);">Foto (opcional, máx. 5 MB)</label>
-          <label class="flex items-center gap-2 px-3 py-2 rounded-xl cursor-pointer transition-colors"
-                 style="background:var(--bg-elevated);border:1px dashed var(--border-subtle);">
-            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="var(--accent-cyan)" stroke-width="1.75" viewBox="0 0 24 24">
-              <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
-              <polyline points="21 15 16 10 5 21"/>
-            </svg>
-            <span class="text-xs flex-1" style="color:var(--text-secondary);">
-              {{ fotoSeleccionada ? fotoSeleccionada.name : 'Seleccionar imagen...' }}
-            </span>
-            <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden"
-                   (change)="onFotoSeleccionada($event)"/>
-          </label>
-          <!-- Preview -->
-          <img *ngIf="fotoPreview" [src]="fotoPreview" alt="preview"
-               class="mt-2 rounded-xl w-full object-cover" style="max-height:120px;"/>
-        </div>
-
-        <div *ngIf="errorMsg" class="text-xs py-2 px-3 rounded-xl mb-2" style="background:rgba(184,48,32,0.1);color:var(--accent-red);">{{ errorMsg }}</div>
-        <button (click)="reportarAvistamiento()" [disabled]="enviando"
-                class="w-full text-white py-2.5 rounded-xl font-bold text-sm transition-all"
-                style="background:var(--accent-green);">
-          {{ enviando ? 'Publicando...' : 'Publicar avistamiento' }}
-        </button>
-      </div>
-
-      <!-- Skeleton -->
-      <div *ngIf="cargando" class="space-y-3">
-        <div *ngFor="let i of [1,2,3]" class="rounded-2xl h-32 skeleton"></div>
-      </div>
-
-      <!-- Sin datos -->
-      <div *ngIf="avistamientos.length === 0 && !cargando" class="text-center py-16">
-        <div class="text-5xl mb-4">🐟</div>
-        <p class="text-slate-300 font-bold">Sin avistamientos reportados</p>
-        <p class="text-slate-500 text-sm mt-1">Sé el primero en compartir con la comunidad</p>
-      </div>
-
-      <!-- Feed -->
-      <div class="space-y-3">
-        <div *ngFor="let a of avistamientos; let i = index"
-             class="rounded-2xl p-5 card-hover animate-fade-in"
-             style="background:var(--bg-surface);border:1px solid var(--border-subtle);"
-             [style.animation-delay]="(i * 0.04) + 's'">
-
-          <div class="flex items-start justify-between mb-3">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0"
-                   [ngClass]="especieColor(a.especie)">🐟</div>
+    @if (tab === 'avistamientos') {
+      <div class="pagina">
+        @if (cargando) {
+          <p style="color:var(--text-secondary);">Cargando avistamientos...</p>
+        } @else {
+          @for (a of avistamientos; track a.id) {
+            <article class="avistamiento">
               <div>
-                <div class="flex items-center gap-2 flex-wrap">
-                  <p class="font-bold text-white text-sm">{{ a.zona }}</p>
-                  <span class="text-xs px-2 py-0.5 rounded-full font-bold" [ngClass]="especieColor(a.especie)">
-                    {{ a.especie }}
-                  </span>
-                </div>
+                <p class="font-bold">{{ a.zona }}</p>
+                <p class="text-sm" style="color:var(--text-secondary);">{{ a.especie }}</p>
+                <p class="text-sm" style="color:var(--text-label);">{{ tiempoTranscurrido(a.fecha) }}</p>
               </div>
-            </div>
-            <span class="text-[10px] bg-slate-700 text-slate-400 px-2 py-1 rounded-lg font-medium whitespace-nowrap">
-              {{ tiempoTranscurrido(a.fecha) }}
-            </span>
-          </div>
-
-          <p class="text-sm leading-relaxed mb-3" style="color:var(--text-secondary);">{{ a.descripcion }}</p>
-
-          <!-- Foto del avistamiento -->
-          <img *ngIf="a.foto_url" [src]="'https://ringensoft-backend.onrender.com' + a.foto_url"
-               alt="Foto avistamiento" class="w-full rounded-xl object-cover mb-3"
-               loading="lazy" decoding="async"
-               style="max-height:180px;"/>
-
-          <div class="flex items-center justify-between pt-3" style="border-top:1px solid var(--border-subtle);">
-            <button (click)="votar(a)" [disabled]="yaVotado(a.id)"
-                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all"
-                    [ngClass]="yaVotado(a.id)
-                      ? 'border-teal-600/50 bg-teal-600/10 text-teal-400 cursor-default'
-                      : 'border-slate-600 bg-slate-700/50 text-slate-400 hover:border-teal-500 hover:text-teal-400'">
-              👍 {{ yaVotado(a.id) ? 'Marcado útil' : 'Útil' }}
-            </button>
-            <span class="text-sm font-bold text-slate-400">{{ a.votos }} 👍</span>
-          </div>
-        </div>
+              <div>
+                <p>{{ a.descripcion }}</p>
+                @if (a.foto_url) {
+                  <img [src]="baseFotos + a.foto_url" alt="Foto del avistamiento" loading="lazy" decoding="async"/>
+                }
+                <p class="text-sm mt-2 flex items-center gap-3">
+                  <button type="button" class="enlace" (click)="votar(a)" [disabled]="yaVotado(a.id)">{{ yaVotado(a.id) ? 'Marcado útil' : 'Útil' }}</button>
+                  <span style="color:var(--text-label);">{{ a.votos }} {{ a.votos === 1 ? 'voto' : 'votos' }}</span>
+                </p>
+              </div>
+            </article>
+          } @empty {
+            <div class="vacio"><p><b>Sin avistamientos reportados</b>Si viste cardumen, avisa a los demás: zona, especie y lo que notaste.</p></div>
+          }
+        }
       </div>
-    </div>
-
-    <!-- =================== TAB CHAT =================== -->
-    <div *ngIf="tab === 'chat'" class="flex-1 flex flex-col overflow-hidden animate-fade-in">
-
-      <!-- Mensajes -->
-      <div class="flex-1 overflow-y-auto px-4 py-4 space-y-2">
-
-        <div *ngIf="cargandoChat" class="text-center py-10">
-          <div class="w-8 h-8 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin mx-auto mb-3"></div>
-          <p class="text-slate-500 text-sm">Cargando chat...</p>
-        </div>
-
-        <div *ngIf="mensajes.length === 0 && !cargandoChat" class="text-center py-16">
-          <div class="text-4xl mb-3">💬</div>
-          <p class="text-slate-400 font-medium">Sé el primero en escribir</p>
-        </div>
-
-        <div *ngFor="let msg of mensajes; let i = index"
-             class="flex animate-fade-in"
-             [style.animation-delay]="(i * 0.02) + 's'"
-             [ngClass]="esMio(msg) ? 'justify-end' : 'justify-start'">
-
-          <div class="max-w-xs lg:max-w-sm">
-            <!-- Nombre del autor (solo mensajes ajenos) -->
-            <p *ngIf="!esMio(msg)" class="text-[10px] text-slate-500 font-bold ml-2 mb-1">{{ msg.autor }}</p>
-
-            <!-- Burbuja -->
-            <div class="rounded-2xl px-4 py-2.5 text-sm shadow-sm"
-                 [ngClass]="esMio(msg)
-                   ? 'bg-blue-600 text-white rounded-br-sm'
-                   : 'bg-slate-700 text-slate-200 rounded-bl-sm'">
-
-              <!-- Badge tipo (no GENERAL) -->
-              <span *ngIf="msg.tipo !== 'GENERAL'"
-                    class="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md mb-1"
-                    [ngClass]="tipoBadge(msg.tipo)">
-                {{ tipoEmoji(msg.tipo) }} {{ msg.tipo }}
-              </span>
-
-              <p class="leading-relaxed">{{ msg.texto }}</p>
-              <p class="text-[10px] mt-1 opacity-60 text-right">{{ tiempoTranscurrido(msg.fecha) }}</p>
+    } @else {
+      <div class="pagina" style="padding-bottom:1rem">
+        @if (cargandoChat) {
+          <p style="color:var(--text-secondary);">Cargando chat...</p>
+        } @else {
+          @for (msg of mensajes; track msg.id) {
+            <div class="mensaje" [class.mio]="esMio(msg)">
+              <span class="hora">{{ tiempoTranscurrido(msg.fecha) }}</span>
+              <p>
+                <b>{{ esMio(msg) ? 'Tú' : msg.autor }}</b>
+                @if (msg.tipo !== 'GENERAL') { <span class="tipo" [attr.data-tipo]="msg.tipo">{{ msg.tipo }}</span> }
+                {{ msg.texto }}
+              </p>
             </div>
-          </div>
-        </div>
-
+          } @empty {
+            <div class="vacio"><p><b>Nadie ha escrito todavía</b>Pregunta por el mar, avisa de un peligro u ofrece tu carga.</p></div>
+          }
+        }
         <div #chatBottom></div>
       </div>
-
-      <!-- Input chat -->
-      <div class="px-4 py-3 flex-shrink-0" style="border-top:1px solid var(--border-subtle);background:var(--bg-surface);">
-
-        <!-- Selector de tipo -->
-        <div class="flex gap-1.5 mb-2">
-          <button *ngFor="let t of tiposMensaje"
-                  (click)="tipoMensaje = t.id"
-                  class="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all"
-                  [ngClass]="tipoMensaje === t.id
-                    ? 'bg-blue-600 border-blue-500 text-white'
-                    : 'border-slate-700 text-slate-500 hover:border-slate-500 hover:text-slate-300'">
-            {{ t.emoji }} {{ t.label }}
-          </button>
-        </div>
-
-        <div class="flex gap-2">
-          <input [(ngModel)]="textoMensaje"
-                 (keydown.enter)="enviarMensaje()"
-                 placeholder="Escribe un mensaje a la comunidad..."
-                 class="flex-1 rounded-xl px-4 py-2.5 text-sm outline-none transition-colors"
-                 style="background:var(--bg-elevated);border:1px solid var(--border-subtle);color:var(--text-primary);"/>
-          <button (click)="enviarMensaje()" [disabled]="enviandoMensaje || !textoMensaje.trim()"
-                  class="bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 text-white px-4 py-2.5 rounded-xl font-bold text-sm transition-all btn-primary disabled:opacity-50">
-            {{ enviandoMensaje ? '...' : '↑' }}
-          </button>
-        </div>
+      <div class="escribir">
+        <select class="control" aria-label="Tipo de mensaje" [(ngModel)]="tipoMensaje">
+          @for (t of tiposMensaje; track t.id) { <option [value]="t.id">{{ t.label }}</option> }
+        </select>
+        <input class="control" [(ngModel)]="textoMensaje" (keydown.enter)="enviarMensaje()" placeholder="Escribe un mensaje a la comunidad..."/>
+        <button type="button" class="btn principal" (click)="enviarMensaje()" [disabled]="enviandoMensaje || !textoMensaje.trim()">
+          {{ enviandoMensaje ? 'Enviando' : 'Enviar' }}
+        </button>
       </div>
-
-    </div>
+    }
   </main>
 </div>
+
+@if (mostrarFormulario) {
+  <section class="cajon" role="dialog" aria-label="Nuevo avistamiento" (keydown.escape)="mostrarFormulario = false">
+    <div class="cajon-titulo">
+      <h2>Nuevo avistamiento</h2>
+      <button type="button" class="enlace" (click)="mostrarFormulario = false">Cancelar</button>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <label class="rotulo">Especie</label>
+        <select class="control" [(ngModel)]="nuevoAvistamiento.especie">
+          @for (e of especies; track e) { <option [value]="e">{{ e }}</option> }
+        </select>
+      </div>
+      <div>
+        <label class="rotulo">Zona</label>
+        <select class="control" [(ngModel)]="nuevoAvistamiento.zona">
+          @for (p of puertos; track p) { <option [value]="p">{{ p }}</option> }
+        </select>
+      </div>
+      <div class="col-span-2">
+        <label class="rotulo">Qué viste</label>
+        <textarea class="control" [(ngModel)]="nuevoAvistamiento.descripcion" rows="4" placeholder="Densidad, temperatura del agua, visibilidad..."></textarea>
+      </div>
+      <div class="col-span-2">
+        <label class="rotulo" for="foto-avistamiento">Foto (opcional, máx. 5 MB)</label>
+        <input id="foto-avistamiento" type="file" accept="image/jpeg,image/png,image/webp" class="text-sm w-full" (change)="onFotoSeleccionada($event)"/>
+        @if (fotoPreview) { <img [src]="fotoPreview" alt="Vista previa" class="mt-2 w-full object-cover" style="max-height:160px;"/> }
+      </div>
+      @if (errorMsg) { <p role="alert" class="nota-mal col-span-2">{{ errorMsg }}</p> }
+      <button type="button" class="btn principal col-span-2" (click)="reportarAvistamiento()" [disabled]="enviando">
+        {{ enviando ? 'Publicando...' : 'Publicar avistamiento' }}
+      </button>
+    </div>
+  </section>
+}

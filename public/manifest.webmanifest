@@ -2,10 +2,10 @@
   "name": "FishRoute Pro — Optimización Pesquera",
   "short_name": "FishRoute",
   "description": "Rutas de pesca óptimas con datos satelitales en tiempo real",
-  "start_url": "/dashboard",
+  "start_url": "/mapa",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#1e40af",
+  "background_color": "#E4EFF4",
+  "theme_color": "#F1E2B8",
   "orientation": "portrait-primary",
   "icons": [
     {

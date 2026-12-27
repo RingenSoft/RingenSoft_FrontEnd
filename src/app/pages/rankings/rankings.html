@@ -1,176 +1,60 @@
-<div class="h-screen flex overflow-hidden page-layout" style="background:var(--bg-base);">
+<div class="h-screen flex overflow-hidden page-layout">
   <app-sidebar></app-sidebar>
 
-  <main class="flex-1 overflow-y-auto">
+  <main class="flex-1 min-w-0 flex flex-col">
+    <header class="cabecera">
+      <h1>Comunidad</h1>
+      <nav class="pestanas" aria-label="Comunidad">
+        <a routerLink="/zona-pescadores">Avistamientos</a>
+        <a routerLink="/zona-pescadores" [queryParams]="{ ver: 'chat' }">Chat</a>
+        <a routerLink="/rankings" class="activa" aria-current="page">Rankings</a>
+      </nav>
+    </header>
 
-    <!-- Header -->
-    <div class="px-5 py-3 flex items-center justify-between" style="background:var(--bg-surface);border-bottom:1px solid var(--border-mid);">
-      <div>
-        <div class="flex items-center gap-2">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="var(--accent-amber)" stroke-width="1.75" viewBox="0 0 24 24">
-            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-          </svg>
-          <h1 class="text-sm font-bold" style="color:var(--text-primary);">Rankings</h1>
+    <div class="pagina">
+      @if (cargando) {
+        <p style="color:var(--text-secondary);">Cargando ranking...</p>
+      } @else if (!ranking.length) {
+        <div class="vacio"><p><b>Sin capturas registradas</b>Anota tus regresos en la bitácora para aparecer aquí.</p></div>
+      } @else {
+        <div class="con-lateral">
+          <section>
+            <h2 class="subtitulo">Tabla de posiciones, temporada {{ anio }}</h2>
+            <div class="tabla-ancha">
+              <table class="tabla">
+                <thead>
+                  <tr>
+                    <th class="num" style="width:2.5rem">N.º</th><th>Pescador</th><th class="num">Salidas</th>
+                    <th class="num">Navegado</th><th class="num">Mejor salida</th><th class="num">Captura</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of ranking; track $index; let i = $index) {
+                    <tr>
+                      <td class="num">{{ i + 1 }}</td>
+                      <td><b>{{ p.nombre }}</b><small>{{ logrosDe(p, i) }}</small></td>
+                      <td class="num">{{ p.total_rutas }}</td>
+                      <td class="num">{{ p.total_km }} km</td>
+                      <td class="num">{{ p.mejor_captura }} TM</td>
+                      <td class="num font-bold">{{ p.total_capturas }} TM</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <aside>
+            <h2 class="subtitulo">Cómo se gana cada insignia</h2>
+            <dl class="text-sm">
+              @for (l of LOGROS; track l.nombre) {
+                <div class="py-2" style="border-bottom:1px solid var(--border-subtle);">
+                  <dt class="font-bold">{{ l.nombre }}</dt><dd style="color:var(--text-secondary);">{{ l.desc }}</dd>
+                </div>
+              }
+            </dl>
+          </aside>
         </div>
-        <p class="text-[10px] mt-0.5" style="color:var(--text-secondary);">Temporada 2025 · Costa del Pacífico peruano</p>
-      </div>
-      <div class="text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 rounded"
-           style="background:var(--bg-elevated);border:1px solid var(--border-mid);color:var(--accent-amber);">
-        Comunidad
-      </div>
-    </div>
-
-    <div class="p-4">
-
-      <!-- Cargando -->
-      <div *ngIf="cargando" class="flex items-center justify-center h-64">
-        <div class="text-center">
-          <svg class="w-10 h-10 mx-auto mb-3 animate-spin" fill="none" stroke="var(--accent-amber)" stroke-width="1.5" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" stroke-opacity="0.2"/>
-            <path d="M12 3a9 9 0 0 1 9 9"/>
-          </svg>
-          <p class="text-[11px] font-bold uppercase tracking-widest" style="color:var(--text-secondary);">Cargando ranking...</p>
-        </div>
-      </div>
-
-      <div *ngIf="!cargando">
-
-        <!-- Sin datos -->
-        <div *ngIf="ranking.length === 0" class="text-center py-20">
-          <svg class="w-12 h-12 mx-auto mb-4 opacity-30" fill="none" stroke="var(--text-secondary)" stroke-width="1.5" viewBox="0 0 24 24">
-            <path d="M3 12h18M3 6l5 6-5 6M21 6l-5 6 5 6"/>
-          </svg>
-          <p class="font-bold text-sm mb-1" style="color:var(--text-primary);">Sin capturas registradas</p>
-          <p class="text-[11px]" style="color:var(--text-secondary);">Registra tus capturas reales para aparecer en el ranking</p>
-        </div>
-
-        <!-- Podio Top 3 -->
-        <div *ngIf="ranking.length >= 3" class="flex items-end justify-center gap-3 mb-6 mt-2">
-
-          <!-- 2do lugar -->
-          <div class="flex flex-col items-center">
-            <div class="w-12 h-12 rounded flex items-center justify-center font-black text-base mb-2"
-                 style="background:rgba(100,116,139,0.2);border:1px solid rgba(100,116,139,0.4);color:var(--text-primary);">
-              {{ getInitials(ranking[1].nombre) }}
-            </div>
-            <p class="text-[10px] font-bold text-center max-w-[70px] truncate" style="color:var(--text-primary);">{{ ranking[1].nombre.split(' ')[0] }}</p>
-            <p class="text-[9px] data-value" style="color:var(--text-secondary);">{{ ranking[1].total_capturas }} TM</p>
-            <div class="w-18 w-[72px] h-14 mt-2 flex flex-col items-center justify-center rounded-t"
-                 style="background:rgba(100,116,139,0.1);border:1px solid rgba(100,116,139,0.25);border-bottom:none;">
-              <span class="text-xs font-black data-value" style="color:rgba(148,163,184,0.8);">02</span>
-            </div>
-          </div>
-
-          <!-- 1er lugar -->
-          <div class="flex flex-col items-center">
-            <div class="relative mb-2">
-              <!-- Corona SVG -->
-              <svg class="absolute -top-4 left-1/2 -translate-x-1/2 w-5 h-5" fill="var(--accent-amber)" viewBox="0 0 24 24">
-                <path d="M2 19h20v2H2v-2zM2 7l5 5 5-9 5 9 5-5v10H2V7z"/>
-              </svg>
-              <div class="w-[72px] h-[72px] rounded flex items-center justify-center font-black text-lg mt-2"
-                   style="background:rgba(196,122,10,0.2);border:2px solid rgba(196,122,10,0.5);color:var(--text-primary);">
-                {{ getInitials(ranking[0].nombre) }}
-              </div>
-            </div>
-            <p class="text-xs font-black text-center max-w-[90px] truncate" style="color:var(--text-primary);">{{ ranking[0].nombre.split(' ')[0] }}</p>
-            <p class="text-[10px] font-bold data-value" style="color:var(--accent-amber);">{{ ranking[0].total_capturas }} TM</p>
-            <div class="w-24 h-24 mt-2 flex flex-col items-center justify-center rounded-t"
-                 style="background:rgba(196,122,10,0.1);border:1px solid rgba(196,122,10,0.3);border-bottom:none;">
-              <span class="text-base font-black data-value" style="color:var(--accent-amber);">01</span>
-            </div>
-          </div>
-
-          <!-- 3er lugar -->
-          <div class="flex flex-col items-center">
-            <div class="w-12 h-12 rounded flex items-center justify-center font-black text-base mb-2"
-                 style="background:rgba(120,80,40,0.2);border:1px solid rgba(120,80,40,0.4);color:var(--text-primary);">
-              {{ getInitials(ranking[2].nombre) }}
-            </div>
-            <p class="text-[10px] font-bold text-center max-w-[70px] truncate" style="color:var(--text-primary);">{{ ranking[2].nombre.split(' ')[0] }}</p>
-            <p class="text-[9px] data-value" style="color:var(--text-secondary);">{{ ranking[2].total_capturas }} TM</p>
-            <div class="w-16 h-10 mt-2 flex flex-col items-center justify-center rounded-t"
-                 style="background:rgba(120,80,40,0.1);border:1px solid rgba(120,80,40,0.25);border-bottom:none;">
-              <span class="text-xs font-black data-value" style="color:rgba(180,140,100,0.7);">03</span>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- Lista completa -->
-        <div class="space-y-2">
-          <p class="text-[9px] font-bold uppercase tracking-widest mb-3" style="color:var(--text-label);">Tabla de posiciones</p>
-
-          <div *ngFor="let pescador of ranking; let i = index"
-               class="rounded p-3 flex items-center gap-3 card-hover"
-               style="background:var(--bg-surface);border:1px solid var(--border-mid);"
-               [style.border-color]="i === 0 ? 'rgba(196,122,10,0.4)' : i === 1 ? 'rgba(100,116,139,0.35)' : i === 2 ? 'rgba(120,80,40,0.35)' : 'var(--border-mid)'">
-
-            <!-- Posición -->
-            <div class="w-8 h-8 flex-shrink-0 flex items-center justify-center rounded text-xs font-black data-value"
-                 [style]="i === 0 ? 'background:rgba(196,122,10,0.15);color:var(--accent-amber);border:1px solid rgba(196,122,10,0.3);'
-                        : i === 1 ? 'background:rgba(100,116,139,0.12);color:var(--text-secondary);border:1px solid rgba(100,116,139,0.25);'
-                        : i === 2 ? 'background:rgba(120,80,40,0.12);color:rgba(180,140,100,0.8);border:1px solid rgba(120,80,40,0.25);'
-                        : 'background:var(--bg-elevated);color:var(--text-label);border:1px solid var(--border-mid);'">
-              {{ (i + 1).toString().padStart(2, '0') }}
-            </div>
-
-            <!-- Avatar -->
-            <div class="w-8 h-8 rounded flex-shrink-0 flex items-center justify-center font-black text-xs"
-                 [style]="i === 0 ? 'background:rgba(196,122,10,0.2);color:var(--accent-amber);'
-                        : i === 1 ? 'background:rgba(100,116,139,0.15);color:var(--text-secondary);'
-                        : i === 2 ? 'background:rgba(120,80,40,0.15);color:rgba(180,140,100,0.8);'
-                        : 'background:rgba(0,180,204,0.1);color:var(--accent-cyan);'">
-              {{ getInitials(pescador.nombre) }}
-            </div>
-
-            <!-- Info -->
-            <div class="flex-1 min-w-0">
-              <p class="text-xs font-bold truncate" style="color:var(--text-primary);">{{ pescador.nombre }}</p>
-              <div class="flex items-center gap-2 mt-0.5 flex-wrap">
-                <span class="text-[9px] data-value" style="color:var(--text-secondary);">{{ pescador.total_rutas }} salidas</span>
-                <span class="text-[9px]" style="color:var(--text-label);">·</span>
-                <span class="text-[9px] data-value" style="color:var(--text-secondary);">{{ pescador.total_km }} km</span>
-                <!-- Logros como texto -->
-                <span *ngFor="let logro of getLogros(pescador, i)"
-                      class="text-[8px] font-bold px-1.5 py-0.5 rounded-sm uppercase tracking-wider"
-                      style="background:var(--bg-elevated);color:var(--text-label);border:1px solid var(--border-mid);"
-                      [title]="logro.nombre">{{ logro.nombre }}</span>
-              </div>
-            </div>
-
-            <!-- Captura total -->
-            <div class="text-right flex-shrink-0">
-              <p class="text-lg font-black data-value"
-                 [style]="i === 0 ? 'color:var(--accent-amber);' : 'color:var(--text-primary);'">
-                {{ pescador.total_capturas }}
-              </p>
-              <p class="text-[9px]" style="color:var(--text-label);">TM capturadas</p>
-              <p class="text-[8px] data-value mt-0.5" style="color:var(--text-label);">Mejor: {{ pescador.mejor_captura }} TM</p>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- Leyenda de logros -->
-        <div class="mt-4 rounded px-4 py-3" style="background:var(--bg-surface);border:1px solid var(--border-mid);">
-          <div class="flex items-center gap-2 mb-3">
-            <svg class="w-3 h-3" fill="none" stroke="var(--accent-amber)" stroke-width="1.75" viewBox="0 0 24 24">
-              <circle cx="12" cy="8" r="4"/><path d="M8 8v8l4-2 4 2V8"/>
-            </svg>
-            <p class="text-[9px] font-bold uppercase tracking-widest" style="color:var(--text-label);">Insignias disponibles</p>
-          </div>
-          <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
-            <div *ngFor="let logro of LOGROS"
-                 class="rounded p-2.5"
-                 style="background:var(--bg-elevated);border:1px solid var(--border-mid);">
-              <p class="text-[10px] font-bold" style="color:var(--text-primary);">{{ logro.nombre }}</p>
-              <p class="text-[9px] mt-0.5" style="color:var(--text-secondary);">{{ logro.desc }}</p>
-            </div>
-          </div>
-        </div>
-
-      </div>
+      }
     </div>
   </main>
 </div>

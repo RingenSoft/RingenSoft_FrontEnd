@@ -1,12 +1,13 @@
-import { Component, signal, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, signal, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { EMPTY, catchError, delay, filter, switchMap, tap } from 'rxjs';
+import { AuthService } from '../../services/auth';
 import { ApiService } from '../../services/api.service';
-import { ESPECIES } from '../../constants/app.constants';
+import { PUERTOS_COORDS, nombrePuerto } from '../../constants/app.constants';
 
-const ZONAS = [
-  'NORTE', 'CENTRO', 'SUR', 'NORTE-CENTRO', 'CENTRO-SUR'
-];
 const TIPOS_PESCADOR = [
   'ARTESANAL', 'SEMI-INDUSTRIAL', 'INDUSTRIAL', 'DEPORTIVO'
 ];
@@ -28,7 +29,7 @@ const TIPOS_PESCADOR = [
               <svg class="w-4 h-4" fill="none" stroke="var(--accent-cyan)" stroke-width="2" viewBox="0 0 24 24">
                 <path d="M3 18 L12 4 L21 18"/><path d="M7 18 L12 10 L17 18"/>
               </svg>
-              <span class="text-xs font-bold tracking-wide" style="color:var(--accent-cyan);">FishRoute Pro</span>
+              <span class="text-xs font-bold " style="color:var(--accent-cyan);">FishRoute Pro</span>
             </div>
             <h2 class="text-base font-black mb-1" style="color:var(--text-primary);">Configura tu perfil</h2>
             <p class="text-xs mb-4" style="color:var(--text-secondary);">Paso {{ paso() }} de 3 — personalizamos las recomendaciones</p>
@@ -44,15 +45,15 @@ const TIPOS_PESCADOR = [
           <!-- Paso 1: Zona habitual -->
           @if (paso() === 1) {
             <div class="px-6 pb-6 animate-fade-in-up">
-              <p class="text-sm font-semibold mb-3" style="color:var(--text-primary);">¿En qué zona del Perú pescas habitualmente?</p>
-              <div class="grid grid-cols-2 gap-2">
-                @for (z of zonas; track z) {
-                  <button (click)="form.zona_habitual = z"
-                          class="py-3 rounded text-xs font-bold transition-all"
-                          [style]="form.zona_habitual === z
-                            ? 'background:rgba(122,32,32,0.15);border:1.5px solid var(--accent-cyan);color:var(--accent-cyan);'
+              <p class="text-sm font-semibold mb-3" style="color:var(--text-primary);">¿Desde qué puerto sales habitualmente?</p>
+              <div class="grid grid-cols-3 gap-2 max-h-72 overflow-y-auto">
+                @for (p of puertos; track p.id) {
+                  <button (click)="form.zona_habitual = p.id"
+                          class="py-2.5 rounded text-xs font-bold transition-all"
+                          [style]="form.zona_habitual === p.id
+                            ? 'background:color-mix(in srgb, var(--accent-cyan) 15%, transparent);border:1.5px solid var(--accent-cyan);color:var(--accent-cyan);'
                             : 'background:var(--bg-elevated);border:1px solid var(--border-mid);color:var(--text-secondary);'">
-                    {{ z }}
+                    {{ p.nombre }}
                   </button>
                 }
               </div>
@@ -68,14 +69,14 @@ const TIPOS_PESCADOR = [
                   <button (click)="form.tipo_pescador = t"
                           class="w-full py-3 px-4 rounded text-xs font-bold text-left transition-all"
                           [style]="form.tipo_pescador === t
-                            ? 'background:rgba(122,32,32,0.15);border:1.5px solid var(--accent-cyan);color:var(--accent-cyan);'
+                            ? 'background:color-mix(in srgb, var(--accent-cyan) 15%, transparent);border:1.5px solid var(--accent-cyan);color:var(--accent-cyan);'
                             : 'background:var(--bg-elevated);border:1px solid var(--border-mid);color:var(--text-secondary);'">
                     {{ t }}
                   </button>
                 }
               </div>
               <div class="mt-3">
-                <label class="text-[10px] font-bold uppercase tracking-wider block mb-1" style="color:var(--text-label);">Años de experiencia</label>
+                <label class="text-xs font-bold block mb-1" style="color:var(--text-label);">Años de experiencia</label>
                 <input type="number" [(ngModel)]="form.anos_experiencia" min="0" max="60"
                        class="w-full text-xs px-3 py-2 rounded" placeholder="Ej: 15"/>
               </div>
@@ -98,13 +99,13 @@ const TIPOS_PESCADOR = [
                 @if (notifEstado() === 'idle') {
                   <button (click)="pedirNotificaciones()"
                           class="px-6 py-2.5 rounded text-xs font-bold btn-primary"
-                          style="background:var(--accent-blue);color:#fff;border:none;cursor:pointer;">
+                          style="background:var(--accent-blue);color:var(--sobre-acento);border:none;cursor:pointer;">
                     Activar notificaciones
                   </button>
                 }
                 @if (notifEstado() === 'granted') {
                   <div class="inline-flex items-center gap-2 px-4 py-2 rounded text-xs font-medium"
-                       style="background:rgba(58,120,64,0.12);color:var(--accent-green);border:1px solid rgba(58,120,64,0.3);">
+                       style="background:color-mix(in srgb, var(--accent-green) 12%, transparent);color:var(--accent-green);border:1px solid color-mix(in srgb, var(--accent-green) 30%, transparent);">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <polyline points="20 6 9 17 4 12"/>
                     </svg>
@@ -137,14 +138,14 @@ const TIPOS_PESCADOR = [
               <button (click)="siguiente()"
                       [disabled]="!puedeAvanzar()"
                       class="px-5 py-2 rounded text-xs font-bold btn-primary"
-                      style="background:var(--accent-cyan);color:#fff;border:none;cursor:pointer;"
+                      style="background:var(--accent-cyan);color:var(--sobre-acento);border:none;cursor:pointer;"
                       [style.opacity]="puedeAvanzar() ? '1' : '0.45'">
                 Siguiente →
               </button>
             } @else {
               <button (click)="finalizar()" [disabled]="guardando()"
                       class="px-5 py-2 rounded text-xs font-bold btn-primary"
-                      style="background:var(--accent-green);color:#fff;border:none;cursor:pointer;"
+                      style="background:var(--accent-green);color:var(--sobre-acento);border:none;cursor:pointer;"
                       [style.opacity]="guardando() ? '0.6' : '1'">
                 {{ guardando() ? 'Guardando...' : 'Comenzar' }}
               </button>
@@ -158,10 +159,13 @@ const TIPOS_PESCADOR = [
 })
 export class OnboardingComponent implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private consultado = false;
 
-  readonly zonas         = ZONAS;
+  readonly puertos       = Object.keys(PUERTOS_COORDS).map(id => ({ id, nombre: nombrePuerto(id) }));
   readonly tiposPescador = TIPOS_PESCADOR;
-  readonly especies      = ESPECIES;
 
   visible    = signal(false);
   paso       = signal(1);
@@ -175,20 +179,20 @@ export class OnboardingComponent implements OnInit {
   };
 
   ngOnInit(): void {
-    // Verificar si el usuario ya completó el onboarding
-    const yaCompleto = localStorage.getItem('onboarding_completo') === 'true';
-    if (!yaCompleto) {
-      setTimeout(() => {
-        this.api.getOnboardingEstado().subscribe({
-          next: estado => {
-            if (!estado.onboarding_completo) {
-              this.visible.set(true);
-            }
-          },
-          error: () => {} // si falla el check, no interrumpir
-        });
-      }, 1500); // pequeño delay para no aparecer inmediatamente
-    }
+    // El componente vive en la raíz: se comprueba en cada navegación hasta que haya sesión
+    this.router.events
+      .pipe(
+        filter(ev => ev instanceof NavigationEnd),
+        filter(() => !this.consultado && this.auth.estaAutenticado()),
+        filter(() => localStorage.getItem('onboarding_completo') !== 'true'),
+        tap(() => (this.consultado = true)),
+        delay(1500), // pequeño delay para no aparecer inmediatamente
+        switchMap(() => this.api.getOnboardingEstado().pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(estado => {
+        if (!estado.onboarding_completo) this.visible.set(true);
+      });
   }
 
   puedeAvanzar(): boolean {
@@ -219,13 +223,12 @@ export class OnboardingComponent implements OnInit {
       anos_experiencia:this.form.anos_experiencia || undefined
     }).subscribe({
       next: () => {
+        this.auth.setZonaHabitual(this.form.zona_habitual);
         localStorage.setItem('onboarding_completo', 'true');
-        this.guardando.set(false);
-        this.visible.set(false);
+        window.location.reload();   // la página abierta ya cargó los datos de otro puerto
       },
       error: () => {
-        // Incluso si falla el API, cerrar para no bloquear al usuario
-        localStorage.setItem('onboarding_completo', 'true');
+        // Se cierra para no bloquear, pero sin marcarlo: volverá a pedirse en la próxima visita
         this.guardando.set(false);
         this.visible.set(false);
       }

@@ -16,9 +16,8 @@ export const routes: Routes = [
 
   // --- Rutas Privadas (Requieren Login) ---
   {
-    path: 'dashboard',
-    loadComponent: () => import('./pages/dashboard/dashboard').then(m => m.DashboardComponent),
-    canActivate: [authGuard]
+    path: 'dashboard',   // el panel y el mapa de calor viven ahora en la carta
+    redirectTo: 'mapa'
   },
   {
     path: 'perfil',
@@ -32,8 +31,7 @@ export const routes: Routes = [
   },
   {
     path: 'mapa-calor',
-    loadComponent: () => import('./pages/mapa-calor/mapa-calor').then(m => m.MapaCalorComponent),
-    canActivate: [authGuard]
+    redirectTo: 'mapa'
   },
   {
     path: 'mapa',
@@ -51,9 +49,8 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
-    path: 'alertas',
-    loadComponent: () => import('./pages/alertas/alertas').then(m => m.AlertasComponent),
-    canActivate: [authGuard]
+    path: 'alertas',   // unida a 'Estado del mar'; se conserva para enlaces guardados
+    redirectTo: 'condiciones'
   },
   {
     path: 'zona-pescadores',
@@ -75,4 +72,5 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/bitacora/bitacora').then(m => m.BitacoraComponent),
     canActivate: [authGuard]
   },
+  { path: '**', redirectTo: 'mapa' },
 ];

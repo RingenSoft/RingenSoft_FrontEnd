@@ -1,32 +1,22 @@
 import {
   Component, OnInit, OnDestroy, ChangeDetectorRef,
-  AfterViewInit, ElementRef, ViewChild, DestroyRef, inject
+  AfterViewInit, ElementRef, ViewChild, DestroyRef, effect, inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiService } from '../../services/api.service';
 import { SidebarComponent } from '../../components/sidebar/sidebar';
-import { ESPECIES, CHART_COLORS } from '../../constants/app.constants';
-import {
-  Chart,
-  DoughnutController, BarController,
-  ArcElement, BarElement,
-  CategoryScale, LinearScale,
-  Tooltip, Legend
-} from 'chart.js';
-
-Chart.register(
-  DoughnutController, BarController,
-  ArcElement, BarElement,
-  CategoryScale, LinearScale,
-  Tooltip, Legend
-);
+import { ESPECIES } from '../../constants/app.constants';
+import type { Chart } from 'chart.js';
+import { graficoEspecies, graficoRutas } from '../../utils/graficos';
+import { ThemeService } from '../../services/theme.service';
 
 @Component({
   selector: 'app-reportes',
   standalone: true,
-  imports: [CommonModule, SidebarComponent, FormsModule],
+  imports: [CommonModule, SidebarComponent, FormsModule, RouterLink],
   templateUrl: 'reportes.html',
 })
 export class ReportesComponent implements OnInit, OnDestroy, AfterViewInit {
@@ -39,6 +29,9 @@ export class ReportesComponent implements OnInit, OnDestroy, AfterViewInit {
   cargando           = true;
   hoy                = new Date();
   errorExport        = '';
+  estadoML: any      = null;
+  mlEntrenando       = false;
+  mlMensaje          = '';
   private charts: Chart[] = [];
 
   filtroEspecie    = '';
@@ -47,14 +40,14 @@ export class ReportesComponent implements OnInit, OnDestroy, AfterViewInit {
 
   readonly especies = ESPECIES;
 
-  capturaModal: any = null;
-  capturaValor      = 0;
-
   private readonly destroyRef = inject(DestroyRef);
+  private readonly theme      = inject(ThemeService);
 
-  constructor(private api: ApiService, private cdr: ChangeDetectorRef) {}
+  constructor(private api: ApiService, private cdr: ChangeDetectorRef) {
+    effect(() => { this.theme.tema(); this.charts.forEach(c => c.update()); });
+  }
 
-  ngOnInit()        { this.cargarDatos(); }
+  ngOnInit()        { this.cargarDatos(); this.cargarEstadoML(); }
   ngAfterViewInit() {}
   ngOnDestroy()     { this.charts.forEach(c => c.destroy()); }
 
@@ -72,6 +65,27 @@ export class ReportesComponent implements OnInit, OnDestroy, AfterViewInit {
         },
         error: () => { this.cargando = false; this.cdr.detectChanges(); }
       });
+  }
+
+  // ---- Modelo de captura ----
+  private cargarEstadoML() {
+    this.api.mlEstado().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (m: any) => { this.estadoML = m; this.cdr.detectChanges(); },
+      error: () => {},
+    });
+  }
+
+  entrenarML() {
+    this.mlEntrenando = true;
+    this.api.mlEntrenar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (r: any) => {
+        this.mlEntrenando = false;
+        this.mlMensaje    = r.mensaje;
+        this.cdr.detectChanges();
+        this.cargarEstadoML();
+      },
+      error: () => { this.mlEntrenando = false; this.cdr.detectChanges(); },
+    });
   }
 
   get historialFiltrado(): any[] {
@@ -104,51 +118,13 @@ export class ReportesComponent implements OnInit, OnDestroy, AfterViewInit {
   crearGraficoEspecies() {
     if (!this.chartEspeciesRef || !this.estadisticas?.por_especie?.length) return;
     const datos = this.estadisticas.por_especie;
-    this.charts.push(new Chart(this.chartEspeciesRef.nativeElement, {
-      type: 'doughnut',
-      data: {
-        labels:   datos.map((d: any) => d.especie),
-        datasets: [{
-          data:            datos.map((d: any) => d.rutas),
-          backgroundColor: [...CHART_COLORS],
-          borderWidth: 0,
-        }]
-      },
-      options: {
-        responsive: true,
-        plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
-      }
-    }));
+    this.charts.push(graficoEspecies(this.chartEspeciesRef.nativeElement, datos));
   }
 
   crearGraficoDistancias() {
     if (!this.chartDistanciasRef || !this.historial.length) return;
     const ultimas = this.historial.slice(0, 10).reverse();
-    this.charts.push(new Chart(this.chartDistanciasRef.nativeElement, {
-      type: 'bar',
-      data: {
-        labels: ultimas.map((_: any, i: number) => `R${i + 1}`),
-        datasets: [
-          {
-            label:           'Distancia (km)',
-            data:            ultimas.map((r: any) => r.distancia || 0),
-            backgroundColor: '#378ADD',
-            borderRadius:    6,
-          },
-          {
-            label:           'Carga est. (TM×10)',
-            data:            ultimas.map((r: any) => (r.carga || 0) * 10),
-            backgroundColor: '#1D9E75',
-            borderRadius:    6,
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
-        scales:  { y: { beginAtZero: true, grid: { color: '#1E3850' } } }
-      }
-    }));
+    this.charts.push(graficoRutas(this.chartDistanciasRef.nativeElement, ultimas));
   }
 
   exportarPDF() {
@@ -199,23 +175,4 @@ export class ReportesComponent implements OnInit, OnDestroy, AfterViewInit {
     return new Date(iso).toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
-  abrirModalCaptura(ruta: any) {
-    this.capturaModal = ruta;
-    this.capturaValor = ruta.captura_real || 0;
-    this.cdr.detectChanges();
-  }
-
-  guardarCaptura() {
-    if (!this.capturaModal) return;
-    this.api.reportarCapturaRuta(this.capturaModal.id, this.capturaValor)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.capturaModal.captura_real = this.capturaValor;
-          this.capturaModal              = null;
-          this.cargarDatos();
-          this.cdr.detectChanges();
-        }
-      });
-  }
 }

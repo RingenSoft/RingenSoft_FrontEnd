@@ -40,6 +40,55 @@ export interface RutaHistorial {
   tiempo_horas: number | null;
 }
 
+/** TM esperadas en la salida completa. Sin datos propios ni reales, `tm` es null. */
+export interface CapturaEstimada {
+  tm: number | null;
+  min: number | null;
+  max: number | null;
+  origen: 'TUS_VIAJES' | 'MODELO' | 'DESCARGAS_2024' | 'SIN_DATOS';
+  detalle: string;
+}
+
+export type EstadoTemporada = 'CERRADA' | 'CUOTA' | 'EXPLORATORIA' | 'SIN_CONFIRMAR';
+
+export interface Temporada {
+  especie: string;
+  fecha: string;
+  estado: EstadoTemporada;
+  en_veda: boolean;
+  mensaje: string;
+  detalle: string;
+  norma: string | null;
+  url: string;
+  desde: string | null;
+  hasta: string | null;
+  revisado: string;
+  calendario_vencido: boolean;
+}
+
+export interface AsignacionFlota {
+  id_embarcacion: string;
+  nombre: string;
+  zonas_asignadas: number;
+  temporada: Temporada;
+  motivo: string | null;
+  resultado: {
+    distancia_total_km: number;
+    tiempo_total_horas: number;
+    combustible_usado_l: number;
+    fish_score_promedio: number;
+    ruta: { tipo: string; lat: number; lon: number; fish_score: number }[];
+  } | null;
+}
+
+export interface RepartoFlota {
+  status: string;
+  mensaje?: string;
+  alerta?: { nivel: string; mensaje: string };
+  combustible_total_l: number;
+  asignaciones: AsignacionFlota[];
+}
+
 export interface LoginResponse {
   access_token: string;
   token_type: string;
@@ -61,6 +110,96 @@ export interface RutaOptimaRequest {
   tripulacion?: number | null;
   top_zonas?: number;
   id_embarcacion?: string | null;
+  fecha?: string;
+}
+
+export interface Avistamiento {
+  id: number;
+  especie: string;
+  zona: string;
+  descripcion: string;
+  fecha: string | null;
+  votos: number;
+  foto_url?: string | null;
+}
+
+export interface Plan {
+  id: number;
+  nombre_viaje: string;
+  puerto_id: string;
+  especie: string;
+  fecha_salida: string;
+  hora_salida: string;
+  id_embarcacion: string | null;
+  combustible_pct: number;
+  notas: string | null;
+  estado: string;
+  condiciones_json: string | null;
+  fecha_creado: string | null;
+}
+
+export interface Mensaje {
+  id: number;
+  texto: string;
+  tipo: string;
+  autor: string;
+  fecha: string | null;
+}
+
+export interface BitacoraCaptura {
+  id: number;
+  id_ruta: number | null;
+  especie: string;
+  kilos: number;
+  ingreso_estimado: number | null;
+  zona_nombre: string | null;
+  lat: number | null;
+  lon: number | null;
+  condicion_mar: string | null;
+  notas: string | null;
+  id_embarcacion: string | null;
+  fecha: string | null;
+}
+
+export interface BitacoraResumen {
+  total_kg: number;
+  total_ingresos: number;
+  ultimos_7_dias_kg: number;
+  por_especie: { especie: string; kg: number; salidas: number }[];
+}
+
+export interface Perfil {
+  id_usuario: number;
+  username: string;
+  nombre_completo: string;
+  rol: string;
+  zona_habitual: string | null;
+  tipo_pescador: string | null;
+  anos_experiencia: number | null;
+  licencia_pesca: string | null;
+  telefono: string | null;
+  contacto_emergencia: string | null;
+  avisos_whatsapp: boolean;
+}
+
+export interface SOSResponse {
+  sos_registrado: boolean;
+  whatsapp_enviado: boolean;
+  motivo: 'SIN_CONTACTO' | 'ENVIO_FALLIDO' | null;
+  lat: number;
+  lon: number;
+  maps_url: string;
+}
+
+export interface Mantenimiento {
+  id: number;
+  id_embarcacion: string;
+  nombre_embarcacion: string | null;
+  fecha: string;
+  tipo: string;
+  descripcion: string;
+  costo: number;
+  proxima_revision: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -140,18 +279,6 @@ export class ApiService {
     );
   }
 
-  // REPORTAR CAPTURA
-  reportarCaptura(datos: { id_embarcacion: string; captura_real_tm: number; especie: string }): Observable<any> {
-    return this.http.post(`${this.apiUrl}/captura/reportar`, datos);
-  }
-
-  reportarCapturaRuta(idRuta: number, capturaTm: number): Observable<any> {
-    return this.http.patch(
-      `${this.apiUrl}/historial/${idRuta}/captura?captura_tm=${capturaTm}`,
-      {}
-    );
-  }
-
   // ZONAS DE CALOR
   getZonasCalor(puertoId: string, especie: string): Observable<any> {
     return this.http.get(`${this.apiUrl}/zonas-calor?puerto_id=${puertoId}&especie=${especie}`);
@@ -192,12 +319,12 @@ export class ApiService {
   }
 
   // AVISTAMIENTOS
-  getAvistamientos(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/avistamientos`);
+  getAvistamientos(): Observable<Avistamiento[]> {
+    return this.http.get<Avistamiento[]>(`${this.apiUrl}/avistamientos`);
   }
 
-  crearAvistamiento(datos: { especie: string; zona: string; descripcion: string }): Observable<any> {
-    return this.http.post(`${this.apiUrl}/avistamientos`, datos);
+  crearAvistamiento(datos: { especie: string; zona: string; descripcion: string }): Observable<Avistamiento> {
+    return this.http.post<Avistamiento>(`${this.apiUrl}/avistamientos`, datos);
   }
 
   votarAvistamiento(id: number): Observable<{ id: number; votos: number }> {
@@ -205,42 +332,42 @@ export class ApiService {
   }
 
   // PLANES DE VIAJE
-  getPlanes(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/planes`);
+  getPlanes(): Observable<Plan[]> {
+    return this.http.get<Plan[]>(`${this.apiUrl}/planes`);
   }
 
-  crearPlan(datos: any): Observable<any> {
-    return this.http.post(`${this.apiUrl}/planes`, datos);
+  crearPlan(datos: Partial<Plan>): Observable<Plan> {
+    return this.http.post<Plan>(`${this.apiUrl}/planes`, datos);
   }
 
-  actualizarEstadoPlan(id: number, estado: string): Observable<any> {
-    return this.http.patch(`${this.apiUrl}/planes/${id}/estado`, { estado });
+  actualizarEstadoPlan(id: number, estado: string): Observable<{ id: number; estado: string }> {
+    return this.http.patch<{ id: number; estado: string }>(`${this.apiUrl}/planes/${id}/estado`, { estado });
   }
 
-  eliminarPlan(id: number): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/planes/${id}`);
+  eliminarPlan(id: number): Observable<{ mensaje: string; id: number }> {
+    return this.http.delete<{ mensaje: string; id: number }>(`${this.apiUrl}/planes/${id}`);
   }
 
   // PERFIL
-  getPerfil(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/perfil`);
+  getPerfil(): Observable<Perfil> {
+    return this.http.get<Perfil>(`${this.apiUrl}/perfil`);
   }
 
-  actualizarPerfil(datos: any): Observable<any> {
-    return this.http.patch(`${this.apiUrl}/perfil`, datos);
+  actualizarPerfil(datos: Partial<Perfil>): Observable<{ mensaje: string }> {
+    return this.http.patch<{ mensaje: string }>(`${this.apiUrl}/perfil`, datos);
   }
 
   // MANTENIMIENTOS
-  getMantenimientos(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/mantenimientos`);
+  getMantenimientos(): Observable<Mantenimiento[]> {
+    return this.http.get<Mantenimiento[]>(`${this.apiUrl}/mantenimientos`);
   }
 
-  crearMantenimiento(datos: any): Observable<any> {
-    return this.http.post(`${this.apiUrl}/mantenimientos`, datos);
+  crearMantenimiento(datos: Omit<Mantenimiento, 'id'>): Observable<{ id: number; mensaje: string }> {
+    return this.http.post<{ id: number; mensaje: string }>(`${this.apiUrl}/mantenimientos`, datos);
   }
 
-  eliminarMantenimiento(id: number): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/mantenimientos/${id}`);
+  eliminarMantenimiento(id: number): Observable<{ mensaje: string; id: number }> {
+    return this.http.delete<{ mensaje: string; id: number }>(`${this.apiUrl}/mantenimientos/${id}`);
   }
 
   // RANKINGS
@@ -249,22 +376,22 @@ export class ApiService {
   }
 
   // CHAT COMUNIDAD
-  getMensajes(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/mensajes`);
+  getMensajes(): Observable<Mensaje[]> {
+    return this.http.get<Mensaje[]>(`${this.apiUrl}/mensajes`);
   }
 
-  enviarMensaje(datos: { texto: string; tipo: string }): Observable<any> {
-    return this.http.post(`${this.apiUrl}/mensajes`, datos);
+  enviarMensaje(datos: { texto: string; tipo: string }): Observable<Mensaje> {
+    return this.http.post<Mensaje>(`${this.apiUrl}/mensajes`, datos);
   }
 
   // AVISTAMIENTO CON FOTO (multipart/form-data)
-  crearAvistamientoConFoto(datos: { especie: string; zona: string; descripcion: string }, foto?: File): Observable<any> {
+  crearAvistamientoConFoto(datos: { especie: string; zona: string; descripcion: string }, foto?: File): Observable<Avistamiento> {
     const fd = new FormData();
     fd.append('especie',     datos.especie);
     fd.append('zona',        datos.zona);
     fd.append('descripcion', datos.descripcion);
     if (foto) fd.append('foto', foto, foto.name);
-    return this.http.post(`${this.apiUrl}/avistamientos/con-foto`, fd);
+    return this.http.post<Avistamiento>(`${this.apiUrl}/avistamientos/con-foto`, fd);
   }
 
   // MAREAS
@@ -272,16 +399,28 @@ export class ApiService {
     return this.http.get(`${this.apiUrl}/mareas?lat=${lat}&lon=${lon}`);
   }
 
-  // VEDAS
-  getVedas(especie: string, fecha?: string): Observable<any> {
-    let url = `${this.apiUrl}/vedas?especie=${especie}`;
-    if (fecha) url += `&fecha=${fecha}`;
-    return this.http.get(url);
+  // TEMPORADAS Y VEDAS (dependen de la especie, la fecha, la latitud y la bodega)
+  getTemporadas(
+    filtro: { especie?: string; fecha?: string; lat?: number; bodega?: number },
+  ): Observable<{ temporadas: Temporada[] }> {
+    const params: Record<string, string | number> = {};
+    for (const [clave, valor] of Object.entries(filtro)) if (valor) params[clave] = valor;
+    return this.http.get<{ temporadas: Temporada[] }>(`${this.apiUrl}/vedas`, { params });
   }
 
   // FISHSCORE TENDENCIA
   getFishScoreTendencia(especie: string, limite = 20): Observable<any> {
     return this.http.get(`${this.apiUrl}/fishscore/tendencia?especie=${especie}&limite=${limite}`);
+  }
+
+  // SERVICIOS OPCIONALES ACTIVOS EN EL SERVIDOR
+  getCapacidades(): Observable<{ ais: boolean; whatsapp: boolean }> {
+    return this.http.get<{ ais: boolean; whatsapp: boolean }>(`${this.apiUrl}/capacidades`);
+  }
+
+  // AVISO DE MAR PARA MAÑANA
+  getAvisoManana(puertoId: string): Observable<{ aviso: string | null }> {
+    return this.http.get<{ aviso: string | null }>(`${this.apiUrl}/avisos/manana?puerto_id=${puertoId}`);
   }
 
   // AIS — TRÁFICO DE EMBARCACIONES
@@ -290,23 +429,27 @@ export class ApiService {
   }
 
   // FLOTA MULTI-EMBARCACION
-  optimizarFlota(datos: { id_puerto: string; especie: string; combustible_pct: number; id_embarcaciones: string[] }): Observable<any> {
-    return this.http.post(`${this.apiUrl}/flota/optimizar`, datos);
+  optimizarFlota(datos: { id_puerto: string; especie: string; combustible_pct: number; id_embarcaciones: string[] }): Observable<RepartoFlota> {
+    return this.http.post<RepartoFlota>(`${this.apiUrl}/flota/optimizar`, datos);
   }
 
   // SOS
-  enviarSOS(datos: { lat: number; lon: number; mensaje?: string }): Observable<any> {
-    return this.http.post(`${this.apiUrl}/sos`, datos);
+  enviarSOS(datos: { lat: number; lon: number; mensaje?: string }): Observable<SOSResponse> {
+    return this.http.post<SOSResponse>(`${this.apiUrl}/sos`, datos);
   }
 
   // BITÁCORA DE CAPTURAS
-  getBitacora(pagina = 1, limite = 20, especie?: string): Observable<any> {
+  getBitacora(pagina = 1, limite = 20, especie?: string): Observable<{
+    total: number; pagina: number; limite: number; paginas: number; capturas: BitacoraCaptura[];
+  }> {
     let url = `${this.apiUrl}/bitacora?pagina=${pagina}&limite=${limite}`;
     if (especie) url += `&especie=${especie}`;
-    return this.http.get(url);
+    return this.http.get<{ total: number; pagina: number; limite: number; paginas: number; capturas: BitacoraCaptura[]; }>(url);
   }
 
+  /** Con `id_ruta` registra el regreso de esa ruta; repetirlo corrige la entrada. */
   crearEntradaBitacora(datos: {
+    id_ruta?: number;
     id_embarcacion?: string;
     especie: string;
     kilos: number;
@@ -316,19 +459,25 @@ export class ApiService {
     precio_kg?: number;
     condicion_mar?: string;
     notas?: string;
-  }): Observable<any> {
-    return this.http.post(`${this.apiUrl}/bitacora`, datos);
+  }): Observable<BitacoraCaptura & { mensaje: string }> {
+    return this.http.post<BitacoraCaptura & { mensaje: string }>(`${this.apiUrl}/bitacora`, datos);
   }
 
-  getBitacoraResumen(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/bitacora/resumen`);
+  eliminarEntradaBitacora(id: number): Observable<{ mensaje: string; id: number }> {
+    return this.http.delete<{ mensaje: string; id: number }>(`${this.apiUrl}/bitacora/${id}`);
+  }
+
+  getBitacoraResumen(): Observable<BitacoraResumen> {
+    return this.http.get<BitacoraResumen>(`${this.apiUrl}/bitacora/resumen`);
   }
 
   // AVISTAMIENTOS PAGINADOS
-  getAvistamientosFeed(pagina = 1, limite = 20, especie?: string): Observable<any> {
+  getAvistamientosFeed(pagina = 1, limite = 20, especie?: string): Observable<{
+    total: number; pagina: number; paginas: number; avistamientos: Avistamiento[];
+  }> {
     let url = `${this.apiUrl}/avistamientos/feed?pagina=${pagina}&limite=${limite}`;
     if (especie) url += `&especie=${especie}`;
-    return this.http.get(url);
+    return this.http.get<{ total: number; pagina: number; paginas: number; avistamientos: Avistamiento[]; }>(url);
   }
 
   // ONBOARDING

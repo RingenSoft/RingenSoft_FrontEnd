@@ -30,9 +30,7 @@ export class AuthService {
         localStorage.setItem('usuario', response.nombre);
         localStorage.setItem('rol', response.rol);
         localStorage.setItem('id_usuario', String(response.id_usuario));
-        if (response.zona_habitual) {
-          localStorage.setItem('zona_habitual', response.zona_habitual);
-        }
+        if (response.zona_habitual) this.setZonaHabitual(response.zona_habitual);
       })
     );
   }
@@ -43,6 +41,8 @@ export class AuthService {
 
   logout() {
     localStorage.clear();
+    // Respuestas guardadas para uso offline: no deben quedar para el siguiente usuario
+    if ('caches' in window) void caches.delete('fishroute-api-v1');
     this.router.navigate(['/login']);
   }
 
@@ -56,6 +56,10 @@ export class AuthService {
 
   getIdUsuario(): string | null {
     return localStorage.getItem('id_usuario');
+  }
+
+  setZonaHabitual(zona: string): void {
+    localStorage.setItem('zona_habitual', zona);
   }
 
   getZonaHabitual(): string {

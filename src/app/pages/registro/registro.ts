@@ -1,13 +1,14 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import {AuthService} from '../../services/auth';
+import { CartaCostaComponent } from '../../components/carta-costa/carta-costa';
 
 @Component({
   selector: 'app-registro',
   standalone: true,
-  imports: [FormsModule, CommonModule, RouterLink],
+  imports: [FormsModule, CommonModule, RouterLink, CartaCostaComponent],
   templateUrl: 'registro.html',
   styleUrl: 'registro.css'
 })
@@ -21,7 +22,11 @@ export class RegistroComponent {
   error: boolean = false;
   cargando: boolean = false;
 
-  constructor(private auth: AuthService, private router: Router) {}
+  constructor(
+    private auth: AuthService,
+    private router: Router,
+    private cdr: ChangeDetectorRef,   // sin zone.js hay que avisar del cambio tras cada respuesta
+  ) {}
 
   registrar() {
     if (!this.usuario || !this.password || !this.nombre) {
@@ -47,6 +52,7 @@ export class RegistroComponent {
       next: (res) => {
         this.error = false;
         this.mensaje = '¡Cuenta creada con éxito! Redirigiendo...';
+        this.cdr.markForCheck();
         setTimeout(() => {
           this.router.navigate(['/login']);
         }, 2000);
@@ -66,5 +72,6 @@ export class RegistroComponent {
     this.error = true;
     this.mensaje = msg;
     this.cargando = false;
+    this.cdr.markForCheck();
   }
 }
