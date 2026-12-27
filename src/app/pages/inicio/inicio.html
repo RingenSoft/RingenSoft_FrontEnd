@@ -15,7 +15,7 @@
         combustible de tu barco, y te traza la ruta. Para armadores y pescadores del litoral peruano.
       </p>
       <div class="acciones">
-        <button type="button" class="btn principal" (click)="irAContacto()">Pedir una demostración</button>
+        <button type="button" class="btn principal" (click)="irAContacto()">Ver la demostración</button>
         @if (whatsapp) { <a class="btn" [href]="whatsapp" target="_blank" rel="noopener">Escribir por WhatsApp</a> }
       </div>
     </div>
@@ -65,8 +65,8 @@
 
   <section class="contacto" #contacto>
     <div>
-      <h2>Pide una demostración</h2>
-      <p>Cuéntanos desde qué puerto sales y con cuántos barcos. Te llamamos, te lo mostramos con tu zona y te damos un precio según tu flota.</p>
+      <h2>Déjanos tus datos y entra a la demostración</h2>
+      <p>Al enviar el formulario entras a probar FishRoute con barcos de ejemplo, sin crear una cuenta. Después te contactamos para resolver tus dudas y darte un precio según tu flota.</p>
       @if (whatsapp || correo) {
         <p class="directo">
           Si prefieres escribir directo:
@@ -80,6 +80,12 @@
       <div class="gracias" role="status">
         <h3>Recibimos tu solicitud</h3>
         <p>Gracias, {{ form.nombre }}. Te contactaremos al {{ form.telefono }}.</p>
+        @if (demo(); as d) {
+          @if (!conSesion) {
+            <p>Mientras tanto, prueba FishRoute con dos barcos de ejemplo. Tu demostración dura 24 horas en este dispositivo.</p>
+            <button type="button" class="btn principal" (click)="entrarDemo(d)">Entrar a la demostración</button>
+          }
+        }
       </div>
     } @else {
       <form (ngSubmit)="enviar()" novalidate>
@@ -120,7 +126,7 @@
         </label>
         @if (error()) { <p role="alert" class="nota-mal ancho">{{ error() }}</p> }
         <button type="submit" class="btn principal ancho" [disabled]="enviando()">
-          {{ enviando() ? 'Enviando...' : 'Enviar solicitud' }}
+          {{ enviando() ? 'Enviando...' : 'Enviar y ver la demostración' }}
         </button>
       </form>
     }

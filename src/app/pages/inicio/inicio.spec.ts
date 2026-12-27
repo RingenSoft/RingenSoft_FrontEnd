@@ -9,7 +9,7 @@ describe('InicioComponent', () => {
   it('pide nombre, teléfono y permiso antes de enviar, y envía una sola vez', () => {
     TestBed.configureTestingModule({
       imports: [InicioComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: 'mapa', children: [] }])],
     });
     const fixture = TestBed.createComponent(InicioComponent);
     const pagina = fixture.componentInstance;
@@ -26,9 +26,17 @@ describe('InicioComponent', () => {
     pagina.form.acepta = true;
     pagina.enviar();
     pagina.enviar();
-    http.expectOne((r) => r.url.endsWith('/contacto')).flush({ mensaje: 'ok' });
+    http.expectOne((r) => r.url.endsWith('/contacto')).flush({
+      mensaje: 'ok',
+      demo: { access_token: 'demo', nombre: 'Demostración', rol: 'DEMO', id_usuario: 9 },
+    });
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.gracias').textContent).toContain('999888777');
+    const gracias = fixture.nativeElement.querySelector('.gracias');
+    expect(gracias.textContent).toContain('999888777');
+    expect(localStorage.getItem('token')).toBeNull();
+    gracias.querySelector('button').click();
+    expect(localStorage.getItem('token')).toBe('demo');
+    localStorage.clear();
   });
 
   it('el enlace de WhatsApp lleva código de país', () => {

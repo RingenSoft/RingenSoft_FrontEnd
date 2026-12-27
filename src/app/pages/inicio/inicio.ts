@@ -5,7 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { CONTACTO, enlaceWhatsapp } from '../../constants/contacto';
 import { PUERTOS_COORDS, nombrePuerto } from '../../constants/app.constants';
-import { ApiService } from '../../services/api.service';
+import { ApiService, LoginResponse } from '../../services/api.service';
 import { AuthService } from '../../services/auth';
 import { textoError } from '../../utils/texto-error';
 
@@ -20,10 +20,11 @@ import { textoError } from '../../utils/texto-error';
 export class InicioComponent implements AfterViewInit {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly contacto = viewChild.required<ElementRef<HTMLElement>>('contacto');
 
-  readonly conSesion = inject(AuthService).estaAutenticado();
+  readonly conSesion = this.auth.estaAutenticado();
   readonly correo = CONTACTO.correo;
   readonly whatsapp =
     CONTACTO.whatsapp &&
@@ -32,6 +33,7 @@ export class InicioComponent implements AfterViewInit {
 
   readonly enviando = signal(false);
   readonly enviado = signal(false);
+  readonly demo = signal<LoginResponse | null>(null);
   readonly error = signal('');
 
   form = {
@@ -84,6 +86,11 @@ export class InicioComponent implements AfterViewInit {
     this.contacto().nativeElement.scrollIntoView({ behavior: modo });
   }
 
+  entrarDemo(sesion: LoginResponse): void {
+    this.auth.guardarSesion(sesion);
+    void this.router.navigate(['/mapa'], { queryParams: { especie: 'PERICO' } }); // la de los viajes de ejemplo
+  }
+
   enviar(): void {
     if (this.enviando()) return;
     const f = this.form;
@@ -104,7 +111,10 @@ export class InicioComponent implements AfterViewInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => this.enviado.set(true),
+        next: (r) => {
+          this.demo.set(r.demo);
+          this.enviado.set(true);
+        },
         error: (err) =>
           this.error.set(
             err.status === 429

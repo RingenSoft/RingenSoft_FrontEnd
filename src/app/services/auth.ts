@@ -25,14 +25,16 @@ export class AuthService {
 
   login(credentials: LoginCredentials): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${this.apiUrl}/login`, credentials).pipe(
-      tap(response => {
-        localStorage.setItem('token', response.access_token);
-        localStorage.setItem('usuario', response.nombre);
-        localStorage.setItem('rol', response.rol);
-        localStorage.setItem('id_usuario', String(response.id_usuario));
-        if (response.zona_habitual) this.setZonaHabitual(response.zona_habitual);
-      })
+      tap(response => this.guardarSesion(response))
     );
+  }
+
+  guardarSesion(sesion: LoginResponse): void {
+    localStorage.setItem('token', sesion.access_token);
+    localStorage.setItem('usuario', sesion.nombre);
+    localStorage.setItem('rol', sesion.rol);
+    localStorage.setItem('id_usuario', String(sesion.id_usuario));
+    if (sesion.zona_habitual) this.setZonaHabitual(sesion.zona_habitual);
   }
 
   registro(datos: RegistroData): Observable<LoginResponse> {

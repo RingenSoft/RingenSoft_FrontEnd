@@ -391,8 +391,8 @@ export class ApiService {
   // CONTACTO (página pública) Y SUS SOLICITUDES (administrador)
   enviarContacto(
     datos: Omit<SolicitudContacto, 'id' | 'estado' | 'fecha'> & { acepta: boolean; sitio_web: string },
-  ): Observable<{ mensaje: string }> {
-    return this.http.post<{ mensaje: string }>(`${this.apiUrl}/contacto`, datos);
+  ): Observable<{ mensaje: string; demo: LoginResponse | null }> {
+    return this.http.post<{ mensaje: string; demo: LoginResponse | null }>(`${this.apiUrl}/contacto`, datos);
   }
 
   getSolicitudes(): Observable<SolicitudContacto[]> {
