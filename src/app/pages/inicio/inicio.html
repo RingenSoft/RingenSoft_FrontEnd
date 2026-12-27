@@ -1,0 +1,139 @@
+<header class="tierra">
+  <a routerLink="/" class="marca">FishRoute</a>
+  <nav aria-label="Principal">
+    <button type="button" (click)="irAContacto()">Contacto</button>
+    <a [routerLink]="conSesion ? '/mapa' : '/login'">{{ conSesion ? 'Ir a la carta' : 'Entrar' }}</a>
+  </nav>
+</header>
+
+<main>
+  <section class="portada">
+    <div>
+      <h1>Sal a pescar sabiendo a dónde ir</h1>
+      <p>
+        FishRoute cruza la temperatura y la clorofila que ven los satélites con las olas, el viento y el
+        combustible de tu barco, y te traza la ruta. Para armadores y pescadores del litoral peruano.
+      </p>
+      <div class="acciones">
+        <button type="button" class="btn principal" (click)="irAContacto()">Ver la demostración</button>
+        @if (whatsapp) { <a class="btn" [href]="whatsapp" target="_blank" rel="noopener">Escribir por WhatsApp</a> }
+      </div>
+    </div>
+    <figure>
+      <picture>
+        <source media="(max-width: 767px)" srcset="inicio/ruta-movil.webp" width="780" height="769" />
+        <img src="inicio/ruta.webp" width="1920" height="1140" fetchpriority="high"
+             alt="Carta de FishRoute con una ruta desde Chimbote por cinco zonas de pesca, y las olas y el viento por horas" />
+      </picture>
+      <figcaption>Ruta real calculada desde Chimbote para perico: 208.8 km, 13.2 horas y 223.9 litros.</figcaption>
+    </figure>
+  </section>
+
+  <section class="salida">
+    <div>
+      <h2>Una salida con FishRoute</h2>
+      <ol class="itinerario">
+        @for (p of pasos; track p.titulo) {
+          <li><h3>{{ p.titulo }}</h3><p>{{ p.texto }}</p></li>
+        }
+      </ol>
+      <p class="flota">
+        <b>¿Tienes varios barcos?</b> Reparte entre ellos las mejores zonas sin que se crucen, y lleva sus
+        mantenimientos, gastos y capturas en un mismo lugar.
+      </p>
+    </div>
+    <img src="inicio/tres-rutas.webp" width="496" height="868" loading="lazy"
+         alt="Comparación de tres rutas: equilibrada, mejores zonas y mínimo combustible" />
+  </section>
+
+  <section class="datos">
+    <div>
+      <h2>De dónde salen los datos</h2>
+      <table class="tabla">
+        <tbody>
+          @for (f of fuentes; track f[0]) { <tr><th scope="row">{{ f[0] }}</th><td>{{ f[1] }}</td></tr> }
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h2>Lo que no hace</h2>
+      <p>No ve cardúmenes: señala dónde el agua es favorable para la especie. El eco lo sigues mirando tú.</p>
+      <p>No reemplaza los avisos de la Capitanía ni el criterio del patrón. Si el mar no está para salir, no traza la ruta.</p>
+      <p>Cuando falta un dato, dice que falta. No lo inventa.</p>
+    </div>
+  </section>
+
+  <section class="contacto" #contacto>
+    <div>
+      <h2>Déjanos tus datos y entra a la demostración</h2>
+      <p>Al enviar el formulario entras a probar FishRoute con barcos de ejemplo, sin crear una cuenta. Después te contactamos para resolver tus dudas y darte un precio según tu flota.</p>
+      @if (whatsapp || correo) {
+        <p class="directo">
+          Si prefieres escribir directo:
+          @if (whatsapp) { <a class="enlace" [href]="whatsapp" target="_blank" rel="noopener">WhatsApp</a> }
+          @if (correo) { <a class="enlace" [href]="'mailto:' + correo">{{ correo }}</a> }
+        </p>
+      }
+    </div>
+
+    @if (enviado()) {
+      <div class="gracias" role="status">
+        <h3>Recibimos tu solicitud</h3>
+        <p>Gracias, {{ form.nombre }}. Te contactaremos al {{ form.telefono }}.</p>
+        @if (demo(); as d) {
+          @if (!conSesion) {
+            <p>Mientras tanto, prueba FishRoute con dos barcos de ejemplo. Tu demostración dura 24 horas en este dispositivo.</p>
+            <button type="button" class="btn principal" (click)="entrarDemo(d)">Entrar a la demostración</button>
+          }
+        }
+      </div>
+    } @else {
+      <form (ngSubmit)="enviar()" novalidate>
+        <div>
+          <label class="rotulo" for="c-nombre">Nombre</label>
+          <input id="c-nombre" name="nombre" class="control" maxlength="100" autocomplete="name" [(ngModel)]="form.nombre" />
+        </div>
+        <div>
+          <label class="rotulo" for="c-telefono">Teléfono o WhatsApp</label>
+          <input id="c-telefono" name="telefono" type="tel" class="control" maxlength="20" autocomplete="tel" placeholder="+51 999 999 999" [(ngModel)]="form.telefono" />
+        </div>
+        <div>
+          <label class="rotulo" for="c-puerto">Puerto (opcional)</label>
+          <select id="c-puerto" name="puerto" class="control" [(ngModel)]="form.puerto">
+            <option value="">Sin especificar</option>
+            @for (p of puertos; track p.id) { <option [value]="p.id">{{ p.nombre }}</option> }
+          </select>
+        </div>
+        <div>
+          <label class="rotulo" for="c-barcos">Número de barcos (opcional)</label>
+          <input id="c-barcos" name="embarcaciones" type="number" min="1" max="10000" class="control" [(ngModel)]="form.embarcaciones" />
+        </div>
+        <div class="ancho">
+          <label class="rotulo" for="c-correo">Correo (opcional)</label>
+          <input id="c-correo" name="correo" type="email" class="control" maxlength="120" autocomplete="email" [(ngModel)]="form.correo" />
+        </div>
+        <div class="ancho">
+          <label class="rotulo" for="c-mensaje">Qué necesitas (opcional)</label>
+          <textarea id="c-mensaje" name="mensaje" rows="3" class="control" maxlength="1000" [(ngModel)]="form.mensaje"></textarea>
+        </div>
+        <div class="trampa" aria-hidden="true">
+          <label for="c-web">No rellenar</label>
+          <input id="c-web" name="sitio_web" tabindex="-1" autocomplete="off" [(ngModel)]="form.sitio_web" />
+        </div>
+        <label class="ancho acepta">
+          <input type="checkbox" name="acepta" [(ngModel)]="form.acepta" />
+          <span>Acepto que FishRoute guarde estos datos para responder a mi solicitud. No se comparten con nadie más y puedo pedir que los borren cuando quiera.</span>
+        </label>
+        @if (error()) { <p role="alert" class="nota-mal ancho">{{ error() }}</p> }
+        <button type="submit" class="btn principal ancho" [disabled]="enviando()">
+          {{ enviando() ? 'Enviando...' : 'Enviar y ver la demostración' }}
+        </button>
+      </form>
+    }
+  </section>
+</main>
+
+<footer class="tierra">
+  <span class="marca">FishRoute</span>
+  <p>Navegación pesquera para el litoral peruano</p>
+</footer>

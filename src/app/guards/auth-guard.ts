@@ -13,3 +13,11 @@ export const authGuard: CanActivateFn = (route, state) => {
     return false;
   }
 };
+
+/** La portada es para quien aún no entra; con sesión se va directo a la carta. */
+export const sinSesionGuard: CanActivateFn = () =>
+  !inject(AuthService).estaAutenticado() || inject(Router).createUrlTree(['/mapa']);
+
+/** Solo evita mostrar una página vacía: el permiso real lo comprueba el servidor. */
+export const adminGuard: CanActivateFn = () =>
+  inject(AuthService).esAdmin() || inject(Router).createUrlTree(['/mapa']);

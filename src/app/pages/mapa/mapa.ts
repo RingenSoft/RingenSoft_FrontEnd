@@ -124,6 +124,8 @@ export class MapaComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     const pedido = this.rutaUrl.snapshot.queryParamMap.get('puerto') ?? this.auth.getZonaHabitual();
+    const especie = ESPECIES.find((e) => e === this.rutaUrl.snapshot.queryParamMap.get('especie'));
+    if (especie) this.form.especie = especie;
     if (PUERTOS_COORDS[pedido]) this.form.id_puerto = pedido;
 
     this.pedirZonas$.pipe(
