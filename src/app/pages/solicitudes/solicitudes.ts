@@ -40,6 +40,14 @@ export class SolicitudesComponent {
     return enlaceWhatsapp(s.telefono, `Hola ${s.nombre}, te escribo de FishRoute por la demostración que pediste.`);
   }
 
+  /** Mensaje con el enlace de registro, que no se anuncia: lo recibe quien contrata. */
+  enviarAcceso(s: SolicitudContacto): string {
+    return enlaceWhatsapp(
+      s.telefono,
+      `Hola ${s.nombre}, ya puedes crear tu cuenta de FishRoute aquí: ${location.origin}/registro`,
+    );
+  }
+
   cambiarEstado(s: SolicitudContacto, evento: Event): void {
     const select = evento.target as HTMLSelectElement;
     const estado = select.value as SolicitudContacto['estado'];
