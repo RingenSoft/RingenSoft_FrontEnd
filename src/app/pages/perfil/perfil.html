@@ -25,16 +25,16 @@
             <div>
               <label class="rotulo">Tipo de pescador</label>
               <select class="control" [(ngModel)]="usuario.tipo_pescador">
-                <option value="ARTESANAL">Artesanal</option><option value="INDUSTRIAL">Industrial</option><option value="DEPORTIVO">Deportivo</option>
+                <option value="ARTESANAL">Artesanal</option><option value="SEMI-INDUSTRIAL">Semi-industrial</option><option value="INDUSTRIAL">Industrial</option><option value="DEPORTIVO">Deportivo</option>
               </select>
             </div>
             <div>
               <label class="rotulo">Años de experiencia</label>
-              <input class="control" type="number" [(ngModel)]="usuario.anos_experiencia"/>
+              <input class="control" type="number" min="0" max="80" [(ngModel)]="usuario.anos_experiencia"/>
             </div>
             <div>
               <label class="rotulo">N.º de licencia PRODUCE</label>
-              <input class="control" type="text" [(ngModel)]="usuario.licencia_pesca" placeholder="Ej: LP-2025-001234"/>
+              <input class="control" type="text" maxlength="100" [(ngModel)]="usuario.licencia_pesca" placeholder="Ej: LP-2025-001234"/>
             </div>
           </div>
 
@@ -42,7 +42,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="rotulo">Teléfono</label>
-              <input class="control" type="tel" [(ngModel)]="usuario.telefono" placeholder="+51 999 999 999"/>
+              <input class="control" type="tel" maxlength="20" [(ngModel)]="usuario.telefono" placeholder="+51 999 999 999"/>
             </div>
             <div>
               <label class="rotulo" for="contacto-emergencia">Contacto de emergencia (WhatsApp)</label>

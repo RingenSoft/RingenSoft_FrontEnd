@@ -24,17 +24,21 @@
           @for (a of avistamientos; track a.id) {
             <article class="avistamiento">
               <div>
-                <p class="font-bold">{{ a.zona }}</p>
+                <p class="font-bold">{{ nombrePuerto(a.zona) }}</p>
                 <p class="text-sm" style="color:var(--text-secondary);">{{ a.especie }}</p>
                 <p class="text-sm" style="color:var(--text-label);">{{ tiempoTranscurrido(a.fecha) }}</p>
               </div>
               <div>
                 <p>{{ a.descripcion }}</p>
                 @if (a.foto_url) {
-                  <img [src]="baseFotos + a.foto_url" alt="Foto del avistamiento" loading="lazy" decoding="async"/>
+                  <img [src]="baseFotos + a.foto_url" alt="Foto del avistamiento" loading="lazy" decoding="async" (error)="a.foto_url = null"/>
                 }
                 <p class="text-sm mt-2 flex items-center gap-3">
-                  <button type="button" class="enlace" (click)="votar(a)" [disabled]="yaVotado(a.id)">{{ yaVotado(a.id) ? 'Marcado útil' : 'Útil' }}</button>
+                  @if (esMio(a)) {
+                    <button type="button" class="enlace peligro" (click)="eliminarAvistamiento(a)">Eliminar</button>
+                  } @else {
+                    <button type="button" class="enlace" (click)="votar(a)" [disabled]="yaVotado(a.id)">{{ yaVotado(a.id) ? 'Marcado útil' : 'Útil' }}</button>
+                  }
                   <span style="color:var(--text-label);">{{ a.votos }} {{ a.votos === 1 ? 'voto' : 'votos' }}</span>
                 </p>
               </div>
@@ -56,6 +60,7 @@
                 <b>{{ esMio(msg) ? 'Tú' : msg.autor }}</b>
                 @if (msg.tipo !== 'GENERAL') { <span class="tipo" [attr.data-tipo]="msg.tipo">{{ msg.tipo }}</span> }
                 {{ msg.texto }}
+                @if (esMio(msg)) { <button type="button" class="enlace peligro text-sm ml-2" (click)="eliminarMensaje(msg)">Eliminar</button> }
               </p>
             </div>
           } @empty {
@@ -68,7 +73,7 @@
         <select class="control" aria-label="Tipo de mensaje" [(ngModel)]="tipoMensaje">
           @for (t of tiposMensaje; track t.id) { <option [value]="t.id">{{ t.label }}</option> }
         </select>
-        <input class="control" [(ngModel)]="textoMensaje" (keydown.enter)="enviarMensaje()" placeholder="Escribe un mensaje a la comunidad..."/>
+        <input class="control" maxlength="500" [(ngModel)]="textoMensaje" (keydown.enter)="enviarMensaje()" placeholder="Escribe un mensaje a la comunidad..."/>
         <button type="button" class="btn principal" (click)="enviarMensaje()" [disabled]="enviandoMensaje || !textoMensaje.trim()">
           {{ enviandoMensaje ? 'Enviando' : 'Enviar' }}
         </button>
@@ -78,10 +83,10 @@
 </div>
 
 @if (mostrarFormulario) {
-  <section class="cajon" role="dialog" aria-label="Nuevo avistamiento" (keydown.escape)="mostrarFormulario = false">
+  <section class="cajon" role="dialog" aria-label="Nuevo avistamiento" (keydown.escape)="cerrarFormulario()">
     <div class="cajon-titulo">
       <h2>Nuevo avistamiento</h2>
-      <button type="button" class="enlace" (click)="mostrarFormulario = false">Cancelar</button>
+      <button type="button" class="enlace" (click)="cerrarFormulario()">Cancelar</button>
     </div>
     <div class="grid grid-cols-2 gap-4">
       <div>
@@ -93,16 +98,16 @@
       <div>
         <label class="rotulo">Zona</label>
         <select class="control" [(ngModel)]="nuevoAvistamiento.zona">
-          @for (p of puertos; track p) { <option [value]="p">{{ p }}</option> }
+          @for (p of puertos; track p) { <option [value]="p">{{ nombrePuerto(p) }}</option> }
         </select>
       </div>
       <div class="col-span-2">
         <label class="rotulo">Qué viste</label>
-        <textarea class="control" [(ngModel)]="nuevoAvistamiento.descripcion" rows="4" placeholder="Densidad, temperatura del agua, visibilidad..."></textarea>
+        <textarea class="control" maxlength="500" [(ngModel)]="nuevoAvistamiento.descripcion" rows="4" placeholder="Densidad, temperatura del agua, visibilidad..."></textarea>
       </div>
       <div class="col-span-2">
-        <label class="rotulo" for="foto-avistamiento">Foto (opcional, máx. 5 MB)</label>
-        <input id="foto-avistamiento" type="file" accept="image/jpeg,image/png,image/webp" class="text-sm w-full" (change)="onFotoSeleccionada($event)"/>
+        <label class="rotulo" for="foto-avistamiento">Foto (opcional)</label>
+        <input id="foto-avistamiento" type="file" accept="image/*" class="text-sm w-full" (change)="onFotoSeleccionada($event)"/>
         @if (fotoPreview) { <img [src]="fotoPreview" alt="Vista previa" class="mt-2 w-full object-cover" style="max-height:160px;"/> }
       </div>
       @if (errorMsg) { <p role="alert" class="nota-mal col-span-2">{{ errorMsg }}</p> }

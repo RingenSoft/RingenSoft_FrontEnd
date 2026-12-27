@@ -162,7 +162,7 @@ export class OnboardingComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private consultado = false;
+  private consultado: string | null = null;   // usuario al que ya se le preguntó
 
   readonly puertos       = Object.keys(PUERTOS_COORDS).map(id => ({ id, nombre: nombrePuerto(id) }));
   readonly tiposPescador = TIPOS_PESCADOR;
@@ -183,12 +183,12 @@ export class OnboardingComponent implements OnInit {
     this.router.events
       .pipe(
         filter(ev => ev instanceof NavigationEnd),
-        filter(() => !this.consultado && this.auth.estaAutenticado()),
+        filter(() => this.auth.estaAutenticado() && this.consultado !== this.auth.getIdUsuario()),
         filter(() => localStorage.getItem('onboarding_completo') !== 'true'),
-        tap(() => (this.consultado = true)),
+        tap(() => (this.consultado = this.auth.getIdUsuario())),
         delay(1500), // pequeño delay para no aparecer inmediatamente
         switchMap(() => this.api.getOnboardingEstado().pipe(catchError(() => {
-          this.consultado = false;   // sesión vencida o sin red: se pregunta de nuevo tras el login
+          this.consultado = null;   // sesión vencida o sin red: se pregunta de nuevo tras el login
           return EMPTY;
         }))),
         takeUntilDestroyed(this.destroyRef),

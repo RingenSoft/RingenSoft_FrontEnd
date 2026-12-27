@@ -103,8 +103,8 @@
                   @for (m of proximasRevisiones(); track m.id) {
                     <div>
                       <dt>{{ m.nombre_embarcacion }}, {{ m.tipo.toLowerCase() }}</dt>
-                      <dd [style.color]="diasParaRevision(m.proxima_revision) <= 7 ? 'var(--accent-red)' : null">
-                        {{ diasParaRevision(m.proxima_revision) <= 0 ? 'Vencido' : 'En ' + diasParaRevision(m.proxima_revision) + ' días' }}
+                      <dd [style.color]="diasHasta(m.proxima_revision!) <= 7 ? 'var(--accent-red)' : null">
+                        {{ textoRevision(m.proxima_revision!) }}
                       </dd>
                     </div>
                   }
@@ -125,7 +125,7 @@
 
 <!-- Datos de un barco: los mismos campos al crear y al editar -->
 <ng-template #campos let-b>
-  <div class="col-span-2"><label class="rotulo">Nombre</label><input class="control" type="text" [(ngModel)]="b.nombre" placeholder="Ej: San Pedro I"/></div>
+  <div class="col-span-2"><label class="rotulo">Nombre</label><input class="control" type="text" maxlength="100" [(ngModel)]="b.nombre" placeholder="Ej: San Pedro I"/></div>
   <div><label class="rotulo">Bodega (TM)</label><input class="control" type="number" [(ngModel)]="b.capacidad_bodega"/></div>
   <div><label class="rotulo">Velocidad (nudos)</label><input class="control" type="number" [(ngModel)]="b.velocidad_promedio"/></div>
   <div><label class="rotulo">Consumo (L/h)</label><input class="control" type="number" [(ngModel)]="b.consumo_hora"/></div>
@@ -219,7 +219,7 @@
       </div>
       <div><label class="rotulo">Costo (S/.)</label><input class="control" type="number" min="0" step="0.01" [(ngModel)]="nuevoMant.costo"/></div>
       <div><label class="rotulo">Próxima revisión (opcional)</label><input class="control" type="date" [(ngModel)]="nuevoMant.proxima_revision"/></div>
-      <div class="col-span-2"><label class="rotulo">Descripción</label><textarea class="control" rows="3" [(ngModel)]="nuevoMant.descripcion" placeholder="Describe el trabajo realizado..."></textarea></div>
+      <div class="col-span-2"><label class="rotulo">Descripción</label><textarea class="control" rows="3" maxlength="500" [(ngModel)]="nuevoMant.descripcion" placeholder="Describe el trabajo realizado..."></textarea></div>
       @if (errorMsg) { <p role="alert" class="nota-mal col-span-2">{{ errorMsg }}</p> }
       <button type="button" class="btn principal col-span-2" [disabled]="guardando()" (click)="agregarMantenimiento()">{{ guardando() ? 'Guardando...' : 'Guardar registro' }}</button>
     </div>

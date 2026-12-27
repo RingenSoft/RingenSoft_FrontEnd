@@ -67,6 +67,8 @@ export class LoginComponent implements OnDestroy {
           this.errorMsg = 'Usuario o contraseña incorrectos';
         } else if (err.status === 0 || err.status === -1) {
           this.errorMsg = 'No se pudo conectar al servidor. Verifica tu conexión a internet.';
+        } else if (err.status === 429) {
+          this.errorMsg = 'Demasiados intentos. Espera un minuto y vuelve a probar.';
         } else if (err.status >= 500) {
           this.errorMsg = 'Error en el servidor. Intenta de nuevo en unos momentos.';
         } else {

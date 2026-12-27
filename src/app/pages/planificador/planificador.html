@@ -17,7 +17,7 @@
           <div class="grid grid-cols-2 gap-x-4 gap-y-4" style="max-width:44rem">
             <div class="col-span-2">
               <label class="rotulo">Nombre del viaje</label>
-              <input class="control" [(ngModel)]="form.nombre_viaje" type="text" placeholder="Ej: Salida anchoveta norte"/>
+              <input class="control" maxlength="200" [(ngModel)]="form.nombre_viaje" type="text" placeholder="Ej: Salida anchoveta norte"/>
             </div>
             <div>
               <label class="rotulo">Fecha de salida</label>
@@ -51,7 +51,7 @@
             </div>
             <div class="col-span-2">
               <label class="rotulo">Notas adicionales</label>
-              <textarea class="control" [(ngModel)]="form.notas" rows="2" placeholder="Tripulación, equipo especial..."></textarea>
+              <textarea class="control" maxlength="500" [(ngModel)]="form.notas" rows="2" placeholder="Tripulación, equipo especial..."></textarea>
             </div>
             <div class="col-span-2 flex flex-wrap gap-2">
               <button type="button" class="btn principal" (click)="guardarPlan()" [disabled]="guardando || comparando">

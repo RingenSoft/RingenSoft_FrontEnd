@@ -3,10 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ApiService } from '../../services/api.service';
+import { ApiService, Avistamiento, Mensaje } from '../../services/api.service';
 import { SidebarComponent } from '../../components/sidebar/sidebar';
 import { AuthService } from '../../services/auth';
-import { ESPECIES } from '../../constants/app.constants';
+import { ESPECIES, PUERTOS_COORDS, nombrePuerto } from '../../constants/app.constants';
+import { reducirFoto } from '../../utils/foto';
+import { textoError } from '../../utils/texto-error';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -24,37 +26,29 @@ export class ZonaPescadoresComponent implements OnInit, OnDestroy {
     inject(ActivatedRoute).snapshot.queryParamMap.get('ver') === 'chat' ? 'chat' : 'avistamientos';
 
   // --- Avistamientos ---
-  avistamientos:    any[] = [];
+  avistamientos:    Avistamiento[] = [];
   mostrarFormulario = false;
   cargando          = true;
   enviando          = false;
   errorMsg          = '';
   private votados   = new Set<number>();
 
-  puertos = [
-    'PAITA', 'TALARA', 'CHICAMA', 'SALAVERRY', 'CHIMBOTE',
-    'COISHCO', 'HUARMEY', 'SUPE', 'HUACHO', 'CALLAO',
-    'PISCO', 'ILO', 'MATARANI', 'MOLLENDO', 'QUILCA'
-  ];
+  readonly puertos      = Object.keys(PUERTOS_COORDS);
+  readonly nombrePuerto = nombrePuerto;
 
   readonly especies = ESPECIES;
 
-  nuevoAvistamiento = {
-    especie:     'ANCHOVETA',
-    zona:        'CHIMBOTE',
-    descripcion: ''
-  };
   fotoSeleccionada: File | null = null;
   fotoPreview: string | null = null;
 
   // --- Chat ---
-  mensajes:       any[] = [];
+  mensajes:       Mensaje[] = [];
   cargandoChat    = false;
   enviandoMensaje = false;
   textoMensaje    = '';
   tipoMensaje     = 'GENERAL';
-  miNombre        = '';
-  private chatInterval:  ReturnType<typeof setInterval> | undefined;
+  private miId    = 0;
+  private reconexion:    ReturnType<typeof setTimeout> | undefined;
   private pingInterval:  ReturnType<typeof setInterval> | undefined;
   private ws?: WebSocket;
 
@@ -68,68 +62,67 @@ export class ZonaPescadoresComponent implements OnInit, OnDestroy {
   ];
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly authService = inject(AuthService);
 
   constructor(
     private api: ApiService,
     private cdr: ChangeDetectorRef,
-    private authService: AuthService,
   ) {}
 
+  nuevoAvistamiento = this.formularioVacio();
+
+  private formularioVacio() {
+    return { especie: 'ANCHOVETA', zona: this.authService.getZonaHabitual(), descripcion: '' };
+  }
+
   ngOnInit() {
-    this.miNombre = this.authService.getUsuarioActual() || 'Tú';
+    this.miId = Number(this.authService.getIdUsuario());
     this.cargarAvistamientos();
     this.cargarMensajes();
     this.conectarWebSocket();
+    // Mantiene abierta la conexión del chat
+    this.pingInterval = setInterval(() => {
+      if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ type: 'ping' }));
+    }, 25000);
   }
 
   ngOnDestroy() {
-    if (this.chatInterval) clearInterval(this.chatInterval);
-    if (this.pingInterval) clearInterval(this.pingInterval);
-    this.ws?.close();
+    clearInterval(this.pingInterval);
+    clearTimeout(this.reconexion);
+    if (this.ws) {
+      this.ws.onclose = null;   // cierre voluntario: no hay que reconectar
+      this.ws.close();
+    }
   }
 
   private conectarWebSocket() {
-    try {
-      const proto  = window.location.protocol === 'https:' ? 'wss' : 'ws';
-      const wsBase = environment.apiUrl.replace(/^https?/, proto).replace(/\/api\/v2$/, '');
-      const wsUrl  = `${wsBase}/api/v2/ws/chat`;
-      this.ws = new WebSocket(wsUrl);
+    const wsBase = environment.apiUrl.replace(/^http/, 'ws');
+    this.ws = new WebSocket(`${wsBase}/ws/chat`);
 
-      this.ws.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        if (data.type === 'history') {
-          this.mensajes = data.mensajes;
-          this.cdr.detectChanges();
-          setTimeout(() => this.scrollChat(), 100);
-        } else if (data.type === 'mensaje') {
-          const existe = this.mensajes.some((m: any) => m.id === data.id);
-          if (!existe) {
-            this.mensajes.push(data);
-            this.cdr.detectChanges();
-            setTimeout(() => this.scrollChat(), 100);
-          }
-        }
-      };
+    this.ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      if (data.type === 'history') {
+        this.mensajes = data.mensajes;
+      } else if (data.type === 'mensaje' && !this.mensajes.some((m) => m.id === data.id)) {
+        this.mensajes.push(data);
+      } else if (data.type === 'borrado') {
+        this.quitarMensaje(data.id);
+        return;
+      } else {
+        return;
+      }
+      this.cdr.detectChanges();
+      setTimeout(() => this.scrollChat(), 100);
+    };
 
-      this.ws.onerror = () => {
-        // Fallback a polling si WS no disponible
-        this.ws = undefined;
-        this.chatInterval = setInterval(() => {
-          if (this.tab === 'chat') this.cargarMensajes(true);
-        }, 15000);
-      };
-
-      // Ping keepalive cada 25 s — guardado para limpiarlo en ngOnDestroy
-      this.pingInterval = setInterval(() => {
-        if (this.ws?.readyState === WebSocket.OPEN) {
-          this.ws.send(JSON.stringify({ type: 'ping' }));
-        }
-      }, 25000);
-    } catch {
-      this.chatInterval = setInterval(() => {
+    // El servidor corta la conexión al reiniciarse o si se pierde la red: se vuelve a conectar
+    // y, mientras no se pueda, los mensajes se piden por la vía normal
+    this.ws.onclose = () => {
+      this.reconexion = setTimeout(() => {
         if (this.tab === 'chat') this.cargarMensajes(true);
-      }, 15000);
-    }
+        this.conectarWebSocket();
+      }, 10000);
+    };
   }
 
   // =================== Avistamientos ===================
@@ -146,26 +139,41 @@ export class ZonaPescadoresComponent implements OnInit, OnDestroy {
     });
   }
 
-  onFotoSeleccionada(event: Event) {
+  async onFotoSeleccionada(event: Event) {
     const input = event.target as HTMLInputElement;
-    const file  = input.files?.[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      this.errorMsg = 'La imagen no puede superar 5 MB';
-      setTimeout(() => { this.errorMsg = ''; this.cdr.detectChanges(); }, 3000);
-      return;
+    const archivo = input.files?.[0];
+    this.quitarFoto();
+    if (!archivo) return;
+    try {
+      this.fotoSeleccionada = await reducirFoto(archivo);
+      this.fotoPreview = URL.createObjectURL(this.fotoSeleccionada);
+    } catch {
+      input.value = '';
+      this.mostrarError('No se pudo leer la foto. Prueba con otra en JPEG o PNG.');
     }
-    this.fotoSeleccionada = file;
-    const reader = new FileReader();
-    reader.onload = (e) => { this.fotoPreview = e.target?.result as string; this.cdr.detectChanges(); };
-    reader.readAsDataURL(file);
+    this.cdr.detectChanges();
+  }
+
+  private quitarFoto() {
+    if (this.fotoPreview) URL.revokeObjectURL(this.fotoPreview);
+    this.fotoSeleccionada = null;
+    this.fotoPreview = null;
+  }
+
+  private mostrarError(texto: string) {
+    this.errorMsg = texto;
+    setTimeout(() => { this.errorMsg = ''; this.cdr.detectChanges(); }, 4000);
+    this.cdr.detectChanges();
+  }
+
+  cerrarFormulario() {
+    this.quitarFoto();
+    this.mostrarFormulario = false;
   }
 
   reportarAvistamiento() {
     if (!this.nuevoAvistamiento.descripcion.trim()) {
-      this.errorMsg = 'La descripción es obligatoria';
-      setTimeout(() => { this.errorMsg = ''; this.cdr.detectChanges(); }, 3000);
-      this.cdr.detectChanges();
+      this.mostrarError('La descripción es obligatoria');
       return;
     }
     this.enviando = true;
@@ -175,22 +183,29 @@ export class ZonaPescadoresComponent implements OnInit, OnDestroy {
       : this.api.crearAvistamiento(this.nuevoAvistamiento);
 
     obs$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: (nuevo: any) => {
+        next: (nuevo) => {
           this.avistamientos.unshift(nuevo);
-          this.nuevoAvistamiento = { especie: 'ANCHOVETA', zona: 'CHIMBOTE', descripcion: '' };
-          this.fotoSeleccionada  = null;
-          this.fotoPreview       = null;
-          this.mostrarFormulario = false;
+          this.nuevoAvistamiento = this.formularioVacio();
+          this.cerrarFormulario();
           this.enviando          = false;
           this.cdr.detectChanges();
         },
-        error: () => {
+        error: (err) => {
           this.enviando = false;
-          this.errorMsg = 'Error al publicar avistamiento.';
-          setTimeout(() => { this.errorMsg = ''; this.cdr.detectChanges(); }, 3000);
-          this.cdr.detectChanges();
+          this.mostrarError(textoError(err, 'Error al publicar avistamiento.'));
         }
       });
+  }
+
+  eliminarAvistamiento(a: Avistamiento) {
+    if (!confirm('¿Eliminar tu avistamiento? No se puede deshacer.')) return;
+    this.api.eliminarAvistamiento(a.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.avistamientos = this.avistamientos.filter((x) => x.id !== a.id);
+        this.cdr.detectChanges();
+      },
+      error: () => {},   // el aviso global ya lo muestra
+    });
   }
 
   votar(avistamiento: any) {
@@ -224,14 +239,14 @@ export class ZonaPescadoresComponent implements OnInit, OnDestroy {
   }
 
   enviarMensaje() {
-    if (!this.textoMensaje.trim()) return;
+    if (this.enviandoMensaje || !this.textoMensaje.trim()) return;
     this.enviandoMensaje = true;
     this.api.enviarMensaje({ texto: this.textoMensaje, tipo: this.tipoMensaje })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (msg: any) => {
+        next: (msg) => {
           // El WebSocket suele entregarlo antes que esta respuesta
-          if (!this.mensajes.some((m: any) => m.id === msg.id)) this.mensajes.push(msg);
+          if (!this.mensajes.some((m) => m.id === msg.id)) this.mensajes.push(msg);
           this.textoMensaje    = '';
           this.tipoMensaje     = 'GENERAL';
           this.enviandoMensaje = false;
@@ -253,13 +268,28 @@ export class ZonaPescadoresComponent implements OnInit, OnDestroy {
     }
   }
 
-  esMio(msg: any): boolean {
-    return msg.autor === this.miNombre;
+  eliminarMensaje(msg: Mensaje) {
+    if (!confirm('¿Eliminar tu mensaje?')) return;
+    this.api.eliminarMensaje(msg.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => this.quitarMensaje(msg.id),
+      error: () => {},   // el aviso global ya lo muestra
+    });
+  }
+
+  private quitarMensaje(id: number) {
+    this.mensajes = this.mensajes.filter((m) => m.id !== id);
+    this.cdr.detectChanges();
+  }
+
+  /** Por id y no por nombre: dos personas pueden llamarse igual. */
+  esMio(item: { id_usuario?: number | null }): boolean {
+    return !!item.id_usuario && item.id_usuario === this.miId;
   }
 
   // =================== Shared ===================
 
-  tiempoTranscurrido(fecha: string): string {
+  tiempoTranscurrido(fecha: string | null): string {
+    if (!fecha) return '';
     const diffMs   = new Date().getTime() - new Date(fecha).getTime();
     const diffMin  = Math.floor(diffMs / 60000);
     const diffHrs  = Math.floor(diffMin / 60);
