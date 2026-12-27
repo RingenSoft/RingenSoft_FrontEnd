@@ -28,7 +28,10 @@
                     <option value="NUEVA">Nueva</option><option value="CONTACTADA">Contactada</option><option value="CERRADA">Cerrada</option>
                   </select>
                 </td>
-                <td class="num"><button type="button" class="enlace peligro" (click)="eliminar(s)">Eliminar</button></td>
+                <td class="num">
+                  <a class="enlace mr-4" [href]="enviarAcceso(s)" target="_blank" rel="noopener">Enviar acceso</a>
+                  <button type="button" class="enlace peligro" (click)="eliminar(s)">Eliminar</button>
+                </td>
               </tr>
             }
           </tbody>
