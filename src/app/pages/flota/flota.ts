@@ -6,7 +6,7 @@ import { finalize } from 'rxjs';
 import { ApiService, Mantenimiento } from '../../services/api.service';
 import { SidebarComponent } from '../../components/sidebar/sidebar';
 import { RepartoFlotaComponent } from './reparto-flota';
-import { fechaLocal } from '../../utils/fechas';
+import { diasHasta, fechaLocal } from '../../utils/fechas';
 
 @Component({
   selector: 'app-flota',
@@ -108,10 +108,11 @@ export class FlotaComponent implements OnInit {
 
   private validarBarco(barco: typeof this.nuevoBarco): string | null {
     if (!barco.nombre.trim())                                          return 'El nombre es obligatorio';
-    if (barco.capacidad_bodega   < 1)                                  return 'La capacidad debe ser al menos 1 TM';
-    if (barco.velocidad_promedio < 1 || barco.velocidad_promedio > 50) return 'La velocidad debe estar entre 1 y 50 nudos';
-    if (barco.consumo_hora       < 1)                                  return 'El consumo debe ser al menos 1 L/h';
-    if (barco.autonomia_horas    < 1 || barco.autonomia_horas > 240)   return 'La autonomía debe estar entre 1 y 240 horas';
+    // Los mismos límites que exige el servidor para calcular la ruta del barco
+    if (barco.capacidad_bodega < 0.5 || barco.capacidad_bodega > 500)  return 'La bodega debe estar entre 0.5 y 500 TM';
+    if (barco.velocidad_promedio < 1 || barco.velocidad_promedio > 40) return 'La velocidad debe estar entre 1 y 40 nudos';
+    if (barco.consumo_hora     < 1   || barco.consumo_hora > 500)      return 'El consumo debe estar entre 1 y 500 L/h';
+    if (barco.autonomia_horas    < 2 || barco.autonomia_horas > 240)   return 'La autonomía debe estar entre 2 y 240 horas';
     if (barco.tripulacion_max    < 1 || barco.tripulacion_max > 100)   return 'La tripulación debe estar entre 1 y 100';
     if (barco.anio_fabricacion < this.ANIO_MIN || barco.anio_fabricacion > this.ANIO_MAX)
       return `El año debe estar entre ${this.ANIO_MIN} y ${this.ANIO_MAX}`;
@@ -174,12 +175,13 @@ export class FlotaComponent implements OnInit {
   }
 
   eliminarBarco(barco: any) {
-    if (!confirm(`¿Eliminar "${barco.nombre}"? Esta acción no se puede deshacer.`)) return;
+    if (!confirm(`¿Eliminar "${barco.nombre}" y sus mantenimientos? No se puede deshacer. Sus rutas y capturas se conservan.`)) return;
     this.api.eliminarEmbarcacion(barco.id_embarcacion)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.cargarFlota();
+          this.cargarMantenimientos();
           this.mostrarMensaje(`${barco.nombre} eliminado`);
         },
         error: () => this.mostrarMensaje('Error al eliminar embarcación.', true)
@@ -245,14 +247,8 @@ export class FlotaComponent implements OnInit {
     if (!this.nuevoMant.id_embarcacion) { this.mostrarMensaje('Selecciona una embarcación', true); return; }
     if (!this.nuevoMant.descripcion.trim()) { this.mostrarMensaje('La descripción es obligatoria', true); return; }
 
-    const barco = this.embarcaciones.find(b => b.id_embarcacion === this.nuevoMant.id_embarcacion);
-    const payload = {
-      ...this.nuevoMant,
-      nombre_embarcacion: barco?.nombre ?? this.nuevoMant.id_embarcacion,
-    };
-
     this.guardando.set(true);
-    this.api.crearMantenimiento(payload)
+    this.api.crearMantenimiento(this.nuevoMant)
       .pipe(finalize(() => this.guardando.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
@@ -276,14 +272,17 @@ export class FlotaComponent implements OnInit {
 
   proximasRevisiones(): Mantenimiento[] {
     return this.mantenimientos
-      .filter(m => m.proxima_revision != null)
-      .sort((a, b) => new Date(a.proxima_revision!).getTime() - new Date(b.proxima_revision!).getTime())
+      .filter(m => m.proxima_revision)   // sin fecha llega vacío
+      .sort((a, b) => a.proxima_revision!.localeCompare(b.proxima_revision!))
       .slice(0, 5);
   }
 
-  diasParaRevision(fecha: string | null): number {
-    if (!fecha) return 999;
-    const diff = new Date(fecha).getTime() - new Date().getTime();
-    return Math.ceil(diff / (1000 * 60 * 60 * 24));
+  readonly diasHasta = diasHasta;
+
+  textoRevision(fecha: string): string {
+    const dias = diasHasta(fecha);
+    if (dias < 0) return 'Vencido';
+    if (dias === 0) return 'Hoy';
+    return dias === 1 ? 'Mañana' : `En ${dias} días`;
   }
 }

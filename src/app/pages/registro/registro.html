@@ -35,7 +35,7 @@
         <!-- Nombre completo -->
         <div>
           <label class="block text-sm font-semibold mb-1.5" style="color:var(--text-primary);">Nombre completo *</label>
-          <input [(ngModel)]="nombre" name="nombre" type="text"
+          <input [(ngModel)]="nombre" name="nombre" type="text" maxlength="100"
                  placeholder="Juan Pérez García"
                  class="w-full rounded py-3 px-3.5 text-base outline-none transition-colors"
                  style="background:var(--bg-elevated);border:1px solid var(--border-mid);color:var(--text-primary);"
@@ -47,7 +47,7 @@
         <!-- Usuario -->
         <div>
           <label class="block text-sm font-semibold mb-1.5" style="color:var(--text-primary);">Nombre de usuario *</label>
-          <input [(ngModel)]="usuario" name="usuario" type="text"
+          <input [(ngModel)]="usuario" name="usuario" type="text" maxlength="50" autocapitalize="none"
                  placeholder="juan.perez"
                  class="w-full rounded py-3 px-3.5 text-base outline-none transition-colors"
                  style="background:var(--bg-elevated);border:1px solid var(--border-mid);color:var(--text-primary);"
@@ -74,7 +74,7 @@
           <label class="block text-sm font-semibold mb-1.5" style="color:var(--text-primary);">
             Teléfono <span style="font-weight:400;">(opcional · para alertas SOS)</span>
           </label>
-          <input [(ngModel)]="telefono" name="telefono" type="tel"
+          <input [(ngModel)]="telefono" name="telefono" type="tel" maxlength="20"
                  placeholder="+51 999 000 000"
                  class="w-full rounded py-3 px-3.5 text-base outline-none transition-colors"
                  style="background:var(--bg-elevated);border:1px solid var(--border-mid);color:var(--text-primary);"

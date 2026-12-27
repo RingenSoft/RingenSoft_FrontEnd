@@ -2,7 +2,8 @@ import { ChangeDetectorRef, Component } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import {AuthService} from '../../services/auth';
+import { AuthService } from '../../services/auth';
+import { textoError } from '../../utils/texto-error';
 import { CartaCostaComponent } from '../../components/carta-costa/carta-costa';
 
 @Component({
@@ -33,6 +34,11 @@ export class RegistroComponent {
       this.mostrarError('Completa los campos obligatorios');
       return;
     }
+    const usuario = this.usuario.trim();
+    if (!/^[\p{L}\d._-]{3,50}$/u.test(usuario)) {
+      this.mostrarError('El usuario debe tener al menos 3 letras, números o puntos, sin espacios');
+      return;
+    }
     if (this.password.length < 6) {
       this.mostrarError('La contraseña debe tener al menos 6 caracteres');
       return;
@@ -42,7 +48,7 @@ export class RegistroComponent {
     this.mensaje = '';
 
     const datos: any = {
-      username: this.usuario,
+      username: usuario,
       password: this.password,
       nombre_completo: this.nombre,
     };
@@ -62,7 +68,11 @@ export class RegistroComponent {
         if (err.status === 400) {
           this.mostrarError('El nombre de usuario ya existe.');
         } else {
-          this.mostrarError('Error al conectar con el servidor.');
+          this.mostrarError(
+            err.status === 429
+              ? 'Demasiados intentos. Espera un minuto y vuelve a probar.'
+              : textoError(err, 'Error al conectar con el servidor.'),
+          );
         }
       }
     });

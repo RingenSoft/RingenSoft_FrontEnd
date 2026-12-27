@@ -145,7 +145,7 @@
       </div>
       <div class="col-span-2">
         <label class="rotulo">Zona de captura</label>
-        <input type="text" class="control" [(ngModel)]="form.zona_nombre" placeholder="Ej: Zona norte, Punta Bermejo"/>
+        <input type="text" class="control" maxlength="100" [(ngModel)]="form.zona_nombre" placeholder="Ej: Zona norte, Punta Bermejo"/>
       </div>
       <div class="col-span-2">
         <label class="rotulo">Embarcación</label>
@@ -156,7 +156,7 @@
       </div>
       <div class="col-span-2">
         <label class="rotulo">Notas</label>
-        <textarea class="control" [(ngModel)]="form.notas" rows="3"></textarea>
+        <textarea class="control" maxlength="500" [(ngModel)]="form.notas" rows="3"></textarea>
       </div>
       @if (mensajeError) { <p role="alert" class="nota-mal col-span-2">{{ mensajeError }}</p> }
       <button type="button" class="btn principal col-span-2" (click)="guardarEntrada()" [disabled]="enviando()">

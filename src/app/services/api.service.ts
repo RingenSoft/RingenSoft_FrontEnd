@@ -121,6 +121,7 @@ export interface Avistamiento {
   fecha: string | null;
   votos: number;
   foto_url?: string | null;
+  id_usuario?: number | null;
 }
 
 export interface Plan {
@@ -143,6 +144,7 @@ export interface Mensaje {
   texto: string;
   tipo: string;
   autor: string;
+  id_usuario?: number | null;
   fecha: string | null;
 }
 
@@ -327,6 +329,10 @@ export class ApiService {
     return this.http.post<Avistamiento>(`${this.apiUrl}/avistamientos`, datos);
   }
 
+  eliminarAvistamiento(id: number): Observable<{ mensaje: string; id: number }> {
+    return this.http.delete<{ mensaje: string; id: number }>(`${this.apiUrl}/avistamientos/${id}`);
+  }
+
   votarAvistamiento(id: number): Observable<{ id: number; votos: number }> {
     return this.http.patch<{ id: number; votos: number }>(`${this.apiUrl}/avistamientos/${id}/votar`, {});
   }
@@ -362,7 +368,7 @@ export class ApiService {
     return this.http.get<Mantenimiento[]>(`${this.apiUrl}/mantenimientos`);
   }
 
-  crearMantenimiento(datos: Omit<Mantenimiento, 'id'>): Observable<{ id: number; mensaje: string }> {
+  crearMantenimiento(datos: Omit<Mantenimiento, 'id' | 'nombre_embarcacion'>): Observable<{ id: number; mensaje: string }> {
     return this.http.post<{ id: number; mensaje: string }>(`${this.apiUrl}/mantenimientos`, datos);
   }
 
@@ -382,6 +388,10 @@ export class ApiService {
 
   enviarMensaje(datos: { texto: string; tipo: string }): Observable<Mensaje> {
     return this.http.post<Mensaje>(`${this.apiUrl}/mensajes`, datos);
+  }
+
+  eliminarMensaje(id: number): Observable<{ mensaje: string; id: number }> {
+    return this.http.delete<{ mensaje: string; id: number }>(`${this.apiUrl}/mensajes/${id}`);
   }
 
   // AVISTAMIENTO CON FOTO (multipart/form-data)
