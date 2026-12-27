@@ -187,7 +187,10 @@ export class OnboardingComponent implements OnInit {
         filter(() => localStorage.getItem('onboarding_completo') !== 'true'),
         tap(() => (this.consultado = true)),
         delay(1500), // pequeño delay para no aparecer inmediatamente
-        switchMap(() => this.api.getOnboardingEstado().pipe(catchError(() => EMPTY))),
+        switchMap(() => this.api.getOnboardingEstado().pipe(catchError(() => {
+          this.consultado = false;   // sesión vencida o sin red: se pregunta de nuevo tras el login
+          return EMPTY;
+        }))),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(estado => {

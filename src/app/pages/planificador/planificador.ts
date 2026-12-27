@@ -7,6 +7,7 @@ import { SidebarComponent } from '../../components/sidebar/sidebar';
 import { TemporadaComponent } from '../../components/temporada/temporada';
 import { ESPECIES } from '../../constants/app.constants';
 import { indiceRecomendada, textoCaptura } from '../../utils/rutas';
+import { fechaLocal } from '../../utils/fechas';
 
 @Component({
   selector: 'app-planificador',
@@ -41,7 +42,7 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
     notas:           '',
   };
 
-  readonly hoy = this.fechaLocal();
+  readonly hoy = fechaLocal();
 
   condicionesFecha: any = null;
   cargandoCondiciones   = false;
@@ -57,7 +58,7 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
   constructor(private api: ApiService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit() {
-    this.form.fecha_salida = this.fechaLocal(1);
+    this.form.fecha_salida = fechaLocal(1);
     this.api.getPuertos().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (d) => {
         this.puertos = d.puertos;
@@ -81,12 +82,6 @@ export class PlanificadorComponent implements OnInit, OnDestroy {
   ngOnDestroy() {}
 
   /** Fecha local en formato YYYY-MM-DD (toISOString la adelantaría un día por la tarde). */
-  private fechaLocal(diasDesdeHoy = 0): string {
-    const f = new Date();
-    f.setDate(f.getDate() + diasDesdeHoy);
-    return f.toLocaleDateString('en-CA');
-  }
-
   cargarPlanes() {
     this.cargando = true;
     this.api.getPlanes().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

@@ -156,7 +156,7 @@
     <div class="cajon-titulo"><h2>Nueva embarcación</h2><button type="button" class="enlace" (click)="cerrarCajones()">Cancelar</button></div>
     <div class="grid grid-cols-2 gap-4">
       <ng-container *ngTemplateOutlet="campos; context: { $implicit: nuevoBarco }"/>
-      <button type="button" class="btn principal col-span-2" (click)="registrarBarco()">Registrar Embarcación</button>
+      <button type="button" class="btn principal col-span-2" [disabled]="guardando()" (click)="registrarBarco()">{{ guardando() ? 'Guardando...' : 'Registrar Embarcación' }}</button>
     </div>
   </section>
 }
@@ -166,7 +166,7 @@
     <div class="cajon-titulo"><h2>{{ editandoBarco.nombre }}</h2><button type="button" class="enlace" (click)="cerrarCajones()">Cancelar</button></div>
     <div class="grid grid-cols-2 gap-4">
       <ng-container *ngTemplateOutlet="campos; context: { $implicit: barcoEditado }"/>
-      <button type="button" class="btn principal col-span-2" (click)="guardarEdicion()">Guardar cambios</button>
+      <button type="button" class="btn principal col-span-2" [disabled]="guardando()" (click)="guardarEdicion()">{{ guardando() ? 'Guardando...' : 'Guardar cambios' }}</button>
     </div>
   </section>
 }
@@ -221,7 +221,7 @@
       <div><label class="rotulo">Próxima revisión (opcional)</label><input class="control" type="date" [(ngModel)]="nuevoMant.proxima_revision"/></div>
       <div class="col-span-2"><label class="rotulo">Descripción</label><textarea class="control" rows="3" [(ngModel)]="nuevoMant.descripcion" placeholder="Describe el trabajo realizado..."></textarea></div>
       @if (errorMsg) { <p role="alert" class="nota-mal col-span-2">{{ errorMsg }}</p> }
-      <button type="button" class="btn principal col-span-2" (click)="agregarMantenimiento()">Guardar registro</button>
+      <button type="button" class="btn principal col-span-2" [disabled]="guardando()" (click)="agregarMantenimiento()">{{ guardando() ? 'Guardando...' : 'Guardar registro' }}</button>
     </div>
   </section>
 }
