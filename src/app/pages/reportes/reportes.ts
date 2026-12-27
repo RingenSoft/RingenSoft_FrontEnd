@@ -12,6 +12,7 @@ import { ESPECIES } from '../../constants/app.constants';
 import type { Chart } from 'chart.js';
 import { graficoEspecies, graficoRutas } from '../../utils/graficos';
 import { ThemeService } from '../../services/theme.service';
+import { fechaLocal } from '../../utils/fechas';
 
 @Component({
   selector: 'app-reportes',
@@ -165,7 +166,7 @@ export class ReportesComponent implements OnInit, OnDestroy, AfterViewInit {
     const url  = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href     = url;
-    link.download = `fishroute_historial_${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = `fishroute_historial_${fechaLocal()}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }

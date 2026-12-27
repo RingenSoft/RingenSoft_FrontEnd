@@ -1,10 +1,12 @@
-import { Component, OnInit, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, DestroyRef, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
 import { ApiService, Mantenimiento } from '../../services/api.service';
 import { SidebarComponent } from '../../components/sidebar/sidebar';
 import { RepartoFlotaComponent } from './reparto-flota';
+import { fechaLocal } from '../../utils/fechas';
 
 @Component({
   selector: 'app-flota',
@@ -47,10 +49,11 @@ export class FlotaComponent implements OnInit {
 
   mantenimientos: Mantenimiento[] = [];
   mostrarFormMant = false;
+  readonly guardando = signal(false);   // evita duplicados si se pulsa dos veces
 
   nuevoMant = {
     id_embarcacion:   '',
-    fecha:            new Date().toISOString().split('T')[0],
+    fecha:            fechaLocal(),
     tipo:             'PREVENTIVO',
     descripcion:      '',
     costo:            0,
@@ -116,11 +119,13 @@ export class FlotaComponent implements OnInit {
   }
 
   registrarBarco() {
+    if (this.guardando()) return;
     const error = this.validarBarco(this.nuevoBarco);
     if (error) { this.mostrarMensaje(error, true); return; }
 
+    this.guardando.set(true);
     this.api.crearEmbarcacion(this.nuevoBarco)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(finalize(() => this.guardando.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
           this.mostrarFormulario = false;
@@ -151,11 +156,13 @@ export class FlotaComponent implements OnInit {
   }
 
   guardarEdicion() {
+    if (this.guardando()) return;
     const error = this.validarBarco(this.barcoEditado);
     if (error) { this.mostrarMensaje(error, true); return; }
 
+    this.guardando.set(true);
     this.api.actualizarEmbarcacion(this.editandoBarco.id_embarcacion, this.barcoEditado)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(finalize(() => this.guardando.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.editandoBarco = null;
@@ -234,6 +241,7 @@ export class FlotaComponent implements OnInit {
   }
 
   agregarMantenimiento() {
+    if (this.guardando()) return;
     if (!this.nuevoMant.id_embarcacion) { this.mostrarMensaje('Selecciona una embarcación', true); return; }
     if (!this.nuevoMant.descripcion.trim()) { this.mostrarMensaje('La descripción es obligatoria', true); return; }
 
@@ -243,11 +251,12 @@ export class FlotaComponent implements OnInit {
       nombre_embarcacion: barco?.nombre ?? this.nuevoMant.id_embarcacion,
     };
 
+    this.guardando.set(true);
     this.api.crearMantenimiento(payload)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(finalize(() => this.guardando.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.nuevoMant = { id_embarcacion: '', fecha: new Date().toISOString().split('T')[0], tipo: 'PREVENTIVO', descripcion: '', costo: 0, proxima_revision: '' };
+          this.nuevoMant = { id_embarcacion: '', fecha: fechaLocal(), tipo: 'PREVENTIVO', descripcion: '', costo: 0, proxima_revision: '' };
           this.mostrarFormMant = false;
           this.cargarMantenimientos();
         },
